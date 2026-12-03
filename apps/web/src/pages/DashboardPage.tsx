@@ -190,6 +190,7 @@ export function DashboardPage() {
             page={usersPage}
             pageSize={10}
             totalRows={data.users?.total_rows ?? 0}
+            overallTotal={data.users?.overall_total}
             query={usersQuery}
             onPageChange={setUsersPage}
             onSearch={searchUsers}
@@ -206,6 +207,7 @@ export function DashboardPage() {
             page={serversPage}
             pageSize={10}
             totalRows={data.servers?.total_rows ?? 0}
+            overallTotal={data.servers?.overall_total}
             query={serversQuery}
             onPageChange={setServersPage}
             onSearch={searchServers}

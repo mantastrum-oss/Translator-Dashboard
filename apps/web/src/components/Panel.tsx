@@ -1,13 +1,39 @@
 import type { ReactNode } from 'react';
 
-/** A white card with a title row; `aside` sits on the title row's right. */
-export function Panel({ title, count, aside, children }: { title: string; count?: number; aside?: ReactNode; children: ReactNode }) {
+/**
+ * A white card with a title row; `aside` sits on the title row's right.
+ * With `total`, the badge reads "count/total" (e.g. 37/100).
+ */
+export function Panel({
+  title,
+  count,
+  total,
+  totalLabel,
+  aside,
+  children
+}: {
+  title: string;
+  count?: number;
+  total?: number | null;
+  totalLabel?: string;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
+  const hasTotal = count !== undefined && total !== undefined && total !== null;
   return (
     <section className="min-w-0 rounded-2xl bg-white p-4 shadow-panel">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 font-heading text-lg text-ink">
           {title}
-          {count !== undefined && <span className="rounded-full bg-ink/5 px-2 py-0.5 font-body text-sm font-semibold text-ink/70">{count}</span>}
+          {count !== undefined && (
+            <span
+              className="rounded-full bg-ink/5 px-2 py-0.5 font-body text-sm font-semibold tabular-nums text-ink/70"
+              title={hasTotal ? `${count} of ${total} ${totalLabel ?? 'in total'}` : undefined}
+            >
+              {count}
+              {hasTotal && <span className="font-normal text-ink/50">/{total}</span>}
+            </span>
+          )}
         </h2>
         {aside}
       </div>

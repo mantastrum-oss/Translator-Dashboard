@@ -3,11 +3,13 @@ from datetime import date, timedelta
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
+from app.bot_status import current_status
 from app.db import get_db
 from app.config import get_settings
 from app.schemas import BillingResponse, MonthParam, DashboardErrorsResponse, DashboardSummaryResponse, GuildsResponse, PaginatedUsersResponse, RateLimitAbusersResponse, SourcesResponse, TimeseriesResponse, TopAbusersResponse
 from app.services.billing_service import billing_for_month
 from app.services.metrics_service import MetricsService
+from app.services.user_languages import languages_for
 from app.supabase_client import get_supabase_admin_client
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
@@ -52,7 +54,10 @@ def guilds(
     db: Session = Depends(get_db),
 ):
     resolved_start, resolved_end = _dates(start, end)
-    return MetricsService(db).dashboard_guilds(resolved_start, resolved_end, page, page_size, (q or "").strip() or None)
+    service = MetricsService(db)
+    response = service.dashboard_guilds(resolved_start, resolved_end, page, page_size, (q or "").strip() or None)
+    response.overall_total = current_status().guild_count or service.all_time_guilds()
+    return response
 
 
 @router.get("/users", response_model=PaginatedUsersResponse)
@@ -65,7 +70,13 @@ def users(
     db: Session = Depends(get_db),
 ):
     resolved_start, resolved_end = _dates(start, end)
-    return MetricsService(db).dashboard_users(resolved_start, resolved_end, page, page_size, (q or "").strip() or None)
+    service = MetricsService(db)
+    response = service.dashboard_users(resolved_start, resolved_end, page, page_size, (q or "").strip() or None)
+    response.overall_total = service.all_time_users()
+    languages = languages_for(get_supabase_admin_client(), [row.user_id for row in response.rows])
+    for row in response.rows:
+        row.language = languages.get(row.user_id)
+    return response
 
 
 @router.get("/rate-limit-abusers", response_model=RateLimitAbusersResponse)
