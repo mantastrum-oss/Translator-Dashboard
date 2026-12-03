@@ -91,6 +91,12 @@ class MetricsService:
         stmt = select(error.label("error_code"), func.count(TranslationEvent.id).label("count")).where(*filters).group_by(error).order_by(func.count(TranslationEvent.id).desc())
         return DashboardErrorsResponse(start=start, end=end, rows=[ErrorRow(error_code=row.error_code, count=int(row.count or 0)) for row in self.db.execute(stmt)])
 
+    def all_time_users(self) -> int:
+        return int(self.db.execute(select(func.count(func.distinct(TranslationEvent.user_id)))).scalar_one())
+
+    def all_time_guilds(self) -> int:
+        return int(self.db.execute(select(func.count(func.distinct(TranslationEvent.guild_id)))).scalar_one())
+
     def dashboard_guilds(self, start: date, end: date, page: int, page_size: int, q: str | None = None) -> GuildsResponse:
         filters = self._dashboard_filter(start, end, None) + [TranslationEvent.guild_id.is_not(None)]
         if q:

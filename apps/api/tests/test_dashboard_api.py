@@ -159,6 +159,8 @@ def test_user_and_server_search_covers_every_page(client, api_key):
     ).json()
     assert users["total_rows"] == 1
     assert users["rows"][0]["user_id"] == "100000000000000029"
+    # The overall count ignores the search: every user who ever translated.
+    assert users["overall_total"] == 30
 
     servers = client.get(
         "/api/dashboard/guilds",

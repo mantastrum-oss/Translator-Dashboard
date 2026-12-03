@@ -96,6 +96,8 @@ class UserRow(BaseModel):
     translated_characters: int
     successful_events: int
     failed_events: int
+    # Language the user picked in the bot (user_languages); None if never picked or unknown.
+    language: str | None = None
 
 
 class ServerRow(BaseModel):
@@ -122,6 +124,8 @@ class PaginatedUsersResponse(BaseModel):
     page_size: int
     total_rows: int
     rows: list[UserRow]
+    # Every user who has ever used the bot, ignoring the date range and search.
+    overall_total: int | None = None
 
 
 class PaginatedServersResponse(BaseModel):
@@ -212,6 +216,8 @@ class GuildsResponse(BaseModel):
     page_size: int
     total_rows: int
     rows: list[GuildRow]
+    # Servers the bot is in (last heartbeat), or every server ever seen if the bot hasn't reported yet.
+    overall_total: int | None = None
 
 
 class RateLimitAbuserRow(BaseModel):

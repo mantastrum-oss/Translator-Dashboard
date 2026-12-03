@@ -18,6 +18,8 @@ export interface UserRow {
   translated_characters: number;
   successful_events: number;
   failed_events: number;
+  /** Language the user picked in the bot; null/absent if never picked. */
+  language?: string | null;
 }
 
 export interface ServerRow {
@@ -44,6 +46,8 @@ export interface PaginatedUsersResponse {
   page_size: number;
   total_rows: number;
   rows: UserRow[];
+  /** Every user who has ever used the bot (ignores month and search). */
+  overall_total?: number | null;
 }
 
 export interface PaginatedServersResponse {
@@ -115,6 +119,8 @@ export interface GuildsResponse {
   page_size: number;
   total_rows: number;
   rows: Array<{ guild_id: string; translations: number; successful: number; characters: number }>;
+  /** Servers the bot is in (or every server ever seen if the bot hasn't reported). */
+  overall_total?: number | null;
 }
 
 export interface RateLimitAbuserRow {
