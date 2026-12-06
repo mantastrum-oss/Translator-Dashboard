@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, Integer, Text, func
+from sqlalchemy import Boolean, CheckConstraint, DateTime, Index, Integer, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -10,6 +10,8 @@ class TranslationEvent(Base):
     __tablename__ = "translation_events"
     __table_args__ = (
         CheckConstraint("char_count >= 0", name="ck_translation_events_char_count_non_negative"),
+        # The bot resends an event when the API answers slowly; the copy has the same user and time.
+        Index("translation_events_user_id_created_at_key", "user_id", "created_at", unique=True),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
