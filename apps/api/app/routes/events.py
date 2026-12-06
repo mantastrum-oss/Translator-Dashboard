@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, status
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.db import get_db
@@ -10,7 +11,7 @@ router = APIRouter(prefix="/v1/events", tags=["events"])
 
 @router.post("/translation", response_model=IngestResult, status_code=status.HTTP_202_ACCEPTED)
 def ingest_translation_event(payload: TranslationEventIn, db: Session = Depends(get_db)) -> IngestResult:
-    event = TranslationEvent(
+    event = insert(TranslationEvent).values(
         created_at_utc=payload.created_at_utc,
         source=payload.source,
         guild_id=payload.guild_id,
@@ -21,6 +22,7 @@ def ingest_translation_event(payload: TranslationEventIn, db: Session = Depends(
         success=payload.success,
         error_code=payload.error_code,
     )
-    db.add(event)
+    # A resent event (same user and time) is already stored: accept it, so the bot stops retrying.
+    db.execute(event.on_conflict_do_nothing())
     db.commit()
     return IngestResult(status="accepted")

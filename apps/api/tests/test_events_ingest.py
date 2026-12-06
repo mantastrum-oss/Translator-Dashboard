@@ -34,3 +34,14 @@ def test_ingest_accepts_event_and_persists(client, api_key, sample_event):
     with engine.connect() as conn:
         row_count = conn.execute(text("SELECT COUNT(*) FROM translation_events")).scalar_one()
     assert row_count == 1
+
+
+def test_resent_event_is_stored_once(client, api_key, sample_event):
+    for _ in range(3):
+        assert client.post("/v1/events/translation", json=sample_event, headers=api_key).status_code == 202
+    other_user = {**sample_event, "user_id": "u2"}
+    assert client.post("/v1/events/translation", json=other_user, headers=api_key).status_code == 202
+
+    with engine.connect() as conn:
+        rows = conn.execute(text("SELECT user_id FROM translation_events ORDER BY user_id")).scalars().all()
+    assert rows == ["u1", "u2"]
