@@ -60,24 +60,33 @@ export function DashboardPage() {
 
   const blockedIds = useMemo(() => new Set(blocked.map((row) => row.user_id)), [blocked]);
 
-  // Names and avatars the users list came with: what the Users search and
-  // name sort use (the API keeps recent users' names in memory).
+  // Names and avatars the users list came with (the API keeps recent users'
+  // names in memory).
   const knownProfiles = useMemo(() => {
     const profiles = new Map<string, DiscordUser | null>();
     (data.users?.rows ?? []).forEach((row) => row.profile && profiles.set(row.user_id, row.profile));
     return profiles;
   }, [data.users]);
-  const users = useMemo(() => usersTable(data.users?.rows ?? [], usersView, knownProfiles, USERS_PAGE_SIZE), [data.users, usersView, knownProfiles]);
 
-  // Every other user ID on the page, looked up for usernames and avatars.
+  // Users card rows that came without a name, looked up once they're shown.
+  const [usersToLookUp, setUsersToLookUp] = useState<string[]>([]);
+  // Every user ID on the page without a known name, for usernames and avatars.
   const visibleUserIds = [
-    ...users.rows.filter((row) => !knownProfiles.has(row.user_id)).map((row) => row.user_id),
+    ...usersToLookUp,
     ...(data.month?.rateLimited.rows ?? []).map((row) => row.user_id),
     ...(data.month?.topRequesters.rows ?? []).map((row) => row.user_id),
     ...blocked.map((row) => row.user_id)
   ];
   const lookedUp = useDiscordUsers(visibleUserIds);
   const discordUsers = useMemo(() => new Map([...lookedUp, ...knownProfiles]), [lookedUp, knownProfiles]);
+
+  // Search and name sort use every name known, also those looked up for the
+  // screen, so a name you can see is a name you can find.
+  const users = useMemo(() => usersTable(data.users?.rows ?? [], usersView, discordUsers, USERS_PAGE_SIZE), [data.users, usersView, discordUsers]);
+  const unnamedOnPage = users.rows.filter((row) => !discordUsers.has(row.user_id)).map((row) => row.user_id).join(',');
+  useEffect(() => {
+    setUsersToLookUp(unnamedOnPage ? unnamedOnPage.split(',') : []);
+  }, [unnamedOnPage]);
 
   const showToast = useCallback((text: string, undo?: () => void) => {
     toastId.current += 1;
