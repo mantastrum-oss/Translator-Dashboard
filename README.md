@@ -73,7 +73,13 @@ From the repository root, run:
 .\start-analytics.ps1
 ```
 
-This opens the API and dashboard in separate PowerShell windows. Open `http://localhost:5173` in your browser. Close both service windows to stop them. Use `-ApiPort` or `-WebPort` if either port is already in use.
+This opens the API and dashboard in separate PowerShell windows and opens the dashboard in your browser. Close both service windows to stop them. The script:
+
+- picks the first free ports from 8000 (API) and 5173 (dashboard) upwards, and prints the addresses (`-ApiPort`, `-WebPort` set the starting ports, `-NoBrowser` skips opening the browser);
+- reads settings from the root `.env`; without `DASHBOARD_PASSWORD` or `SESSION_SECRET` there, it makes a one-off local password and secret for the run and prints the password;
+- gives Python a certificate bundle with certifi's and the Windows trusted roots, so HTTPS calls to Supabase and Discord work behind antivirus or proxy inspection.
+
+If `.env` points at a real Supabase project, the local dashboard reads that project, and blocking or unblocking users there changes it.
 
 What this does:
 
