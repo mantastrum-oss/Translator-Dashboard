@@ -146,3 +146,21 @@ def test_refresh_stops_when_asked():
     stop.set()
     assert DiscordUserCache(fake).refresh([ALICE], sleep=lambda _: None, stop=stop) == 0
     assert fake.calls == []
+
+
+def test_refresh_waits_as_discord_rate_limit_headers_say():
+    fake = FakeDiscord({ALICE: (200, {"username": "alice", "global_name": None, "avatar": None}, 27.5)})
+    pauses = []
+    DiscordUserCache(fake).refresh([ALICE], pause=0.25, sleep=pauses.append)
+    assert pauses == [27.5]
+
+
+def test_rate_limit_wait_reads_the_headers():
+    from app.services.discord_users import rate_limit_wait
+
+    assert rate_limit_wait(429, {"Retry-After": "12.5"}) == 12.5
+    assert rate_limit_wait(429, {}) == discord_users.RATE_LIMIT_PAUSE
+    # Keep the last request of the window for the rows on screen.
+    assert rate_limit_wait(200, {"X-RateLimit-Remaining": "1", "X-RateLimit-Reset-After": "28.3"}) == 28.3
+    assert rate_limit_wait(200, {"X-RateLimit-Remaining": "3", "X-RateLimit-Reset-After": "28.3"}) == 0.0
+    assert rate_limit_wait(404, {}) == 0.0

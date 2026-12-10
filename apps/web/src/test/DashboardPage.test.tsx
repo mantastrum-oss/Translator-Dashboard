@@ -69,9 +69,10 @@ function mockResponse(url: string, init?: RequestInit) {
   if (url.includes('/top-abusers')) return { start: '2026-08-01', end: '2026-08-31', rows: [] };
   if (url.includes('/api/discord/users')) {
     if (!discordAvailable) return { available: false, users: {} };
+    const asked = new URL(url).searchParams.get('ids')?.split(',') ?? [];
     return {
       available: true,
-      users: { [USER]: { id: USER, username: 'alice', display_name: 'Alice', avatar_url: 'https://cdn.discordapp.com/embed/avatars/1.png' } }
+      users: asked.includes(USER) ? { [USER]: { id: USER, username: 'alice', display_name: 'Alice', avatar_url: 'https://cdn.discordapp.com/embed/avatars/1.png' } } : {}
     };
   }
   if (url.includes('/bot/status')) return { status: 'ok', online: true, guild_count: 1, last_heartbeat_utc: null };
@@ -225,11 +226,22 @@ describe('DashboardPage', () => {
 
     expect(await screen.findByText('Alice')).toBeInTheDocument();
     expect(screen.getByText(USER)).toBeInTheDocument();
-    const lookup = fetchMock.mock.calls.map(([url]) => String(url)).find((url) => url.includes('/api/discord/users'));
-    expect(lookup).toContain(USER);
+    const lookups = fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.includes('/api/discord/users'));
+    expect(lookups.some((url) => url.includes(USER))).toBe(true);
 
     await user.click(screen.getAllByRole('button', { name: `Actions for ${USER}` })[0]);
     await user.click(screen.getByRole('menuitem', { name: 'Block user' }));
     expect(await screen.findByText('Alice blocked.')).toBeInTheDocument();
+  });
+  it('finds a user by a name looked up for the screen, not only by names the list came with', async () => {
+    discordAvailable = true;
+    mockApi();
+    render(<App />);
+    const usersCard = within(screen.getByRole('heading', { name: /^Users/ }).closest('section')!);
+    expect(await usersCard.findByText('Alice')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText('Search by name, @username or ID'), { target: { value: 'alic' } });
+    await waitFor(() => expect(usersCard.queryByText('Bob')).not.toBeInTheDocument());
+    expect(usersCard.getByText('Alice')).toBeInTheDocument();
   });
 });
