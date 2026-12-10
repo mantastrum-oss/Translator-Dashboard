@@ -93,3 +93,56 @@ def test_endpoint_rejects_bad_ids(client, api_key):
 def test_cache_is_created_only_with_a_token():
     assert discord_users.get_user_cache("") is None
     assert discord_users.get_user_cache("token") is discord_users.get_user_cache("token")
+
+
+def test_cached_never_asks_discord_and_skips_old_or_missing():
+    fake = FakeDiscord({ALICE: (200, {"username": "alice", "global_name": "Alice", "avatar": None}), GONE: (404, None)})
+    clock = Clock()
+    cache = DiscordUserCache(fake, clock)
+    assert cache.cached([ALICE]) == {}
+    cache.lookup([ALICE, GONE])
+    assert list(cache.cached([ALICE, GONE])) == [ALICE]
+    clock.now += 25 * 3600
+    assert cache.cached([ALICE]) == {}
+    assert fake.calls == [ALICE, GONE]
+
+
+def test_refresh_looks_up_missing_and_half_day_old_profiles():
+    fake = FakeDiscord({ALICE: (200, {"username": "alice", "global_name": "Alice", "avatar": None}), GONE: (404, None)})
+    clock = Clock()
+    cache = DiscordUserCache(fake, clock)
+    pauses = []
+    assert cache.refresh([ALICE, GONE], pause=0.5, sleep=pauses.append) == 2
+    assert pauses == [0.5, 0.5]
+
+    clock.now += 11 * 3600
+    assert cache.refresh([ALICE, GONE], sleep=pauses.append) == 0
+
+    # A rename shows up once the profile is over 12 hours old.
+    fake.responses[ALICE] = (200, {"username": "alice", "global_name": "Alicia", "avatar": None})
+    clock.now += 2 * 3600
+    assert cache.refresh([ALICE], sleep=pauses.append) == 1
+    assert cache.cached([ALICE])[ALICE].display_name == "Alicia"
+
+
+def test_failed_refresh_keeps_the_known_name_and_waits_after_rate_limit():
+    fake = FakeDiscord({ALICE: (200, {"username": "alice", "global_name": "Alice", "avatar": None})})
+    clock = Clock()
+    cache = DiscordUserCache(fake, clock)
+    cache.lookup([ALICE])
+    clock.now += 13 * 3600
+    fake.responses[ALICE] = (429, None)
+    pauses = []
+    cache.refresh([ALICE], sleep=pauses.append)
+    assert cache.cached([ALICE])[ALICE].display_name == "Alice"
+    assert pauses == [discord_users.RATE_LIMIT_PAUSE]
+
+
+def test_refresh_stops_when_asked():
+    import threading
+
+    fake = FakeDiscord({ALICE: (200, {"username": "alice", "global_name": None, "avatar": None})})
+    stop = threading.Event()
+    stop.set()
+    assert DiscordUserCache(fake).refresh([ALICE], sleep=lambda _: None, stop=stop) == 0
+    assert fake.calls == []

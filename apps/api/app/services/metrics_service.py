@@ -172,35 +172,26 @@ class MetricsService:
             )
         return TopAbusersResponse(start=start, end=end, rows=rows)
 
-    def dashboard_users(self, start: date, end: date, page: int, page_size: int, q: str | None = None) -> PaginatedUsersResponse:
-        filters = self._dashboard_filter(start, end, None)
-        if q:
-            filters.append(TranslationEvent.user_id.contains(q, autoescape=True))
-        base = (
+    def dashboard_user_totals(self, start: date, end: date) -> list[UserRow]:
+        """Every user active in the range with their totals (unsorted); the
+        Users table searches, filters and sorts them in user_table.py."""
+        stmt = (
             select(
                 TranslationEvent.user_id.label("user_id"),
                 func.sum(case((TranslationEvent.success.is_(True), TranslationEvent.char_count), else_=0)).label("translated_characters"),
                 func.sum(case((TranslationEvent.success.is_(True), 1), else_=0)).label("successful_events"),
                 func.sum(case((TranslationEvent.success.is_(False), 1), else_=0)).label("failed_events"),
-            ).where(*filters).group_by(TranslationEvent.user_id)
+            ).where(*self._dashboard_filter(start, end, None)).group_by(TranslationEvent.user_id)
         )
-        total_rows = int(self.db.execute(select(func.count()).select_from(base.subquery())).scalar_one())
-        rows_stmt = base.order_by(
-            func.sum(case((TranslationEvent.success.is_(True), TranslationEvent.char_count), else_=0)).desc()
-        ).offset((page - 1) * page_size).limit(page_size)
-        rows = [
+        return [
             UserRow(
                 user_id=row.user_id,
                 translated_characters=int(row.translated_characters or 0),
                 successful_events=int(row.successful_events or 0),
                 failed_events=int(row.failed_events or 0),
             )
-            for row in self.db.execute(rows_stmt)
+            for row in self.db.execute(stmt)
         ]
-        return PaginatedUsersResponse(
-            month=f"{start:%Y-%m}-{end:%d}", timezone="UTC", page=page,
-            page_size=page_size, total_rows=total_rows, rows=rows,
-        )
 
     def overview(self, month: str, tz: str) -> OverviewResponse:
         start_utc, end_utc = self._range(month, tz)

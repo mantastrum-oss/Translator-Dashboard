@@ -1,3 +1,5 @@
+import type { DiscordUser } from '../hooks/useDiscordUsers';
+
 export interface OverviewResponse {
   month: string;
   timezone: string;
@@ -39,6 +41,18 @@ export interface LanguageRow {
   successful_characters: number;
 }
 
+export interface LanguageCount {
+  /** null: users who never picked a language. */
+  code: string | null;
+  count: number;
+}
+
+export type UserSort = 'user' | 'lang' | 'chars' | 'failed';
+export type SortDir = 'asc' | 'desc';
+
+/** The language filter's value for users who never picked a language. */
+export const NO_LANGUAGE = 'none';
+
 export interface PaginatedUsersResponse {
   month: string;
   timezone: string;
@@ -48,6 +62,20 @@ export interface PaginatedUsersResponse {
   rows: UserRow[];
   /** Every user who has ever used the bot (ignores month and search). */
   overall_total?: number | null;
+}
+
+export interface DashboardUserRow extends UserRow {
+  /** Discord name and avatar if the API had them in memory; null until looked up. */
+  profile?: DiscordUser | null;
+}
+
+/** Every user active in the month, most characters first (no paging). */
+export interface DashboardUsersResponse {
+  start: string;
+  end: string;
+  rows: DashboardUserRow[];
+  /** Every user who has ever used the bot (ignores the month). */
+  overall_total: number;
 }
 
 export interface PaginatedServersResponse {

@@ -3,6 +3,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, field_validator
 
+from app.services.discord_users import DiscordUser
+
 
 class TranslationEventIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -126,6 +128,23 @@ class PaginatedUsersResponse(BaseModel):
     rows: list[UserRow]
     # Every user who has ever used the bot, ignoring the date range and search.
     overall_total: int | None = None
+
+
+class DashboardUserRow(UserRow):
+    # Discord name and avatar if the API has them in memory (name_refresh.py
+    # keeps recent users there); None until looked up.
+    profile: DiscordUser | None = None
+
+
+class DashboardUsersResponse(BaseModel):
+    """Every user active in the range, most characters first: the dashboard
+    searches, filters, sorts and pages them in the browser."""
+
+    start: date
+    end: date
+    rows: list[DashboardUserRow]
+    # Every user who has ever used the bot, ignoring the date range.
+    overall_total: int
 
 
 class PaginatedServersResponse(BaseModel):
