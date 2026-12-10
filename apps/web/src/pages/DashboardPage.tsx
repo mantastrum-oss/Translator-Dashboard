@@ -12,19 +12,21 @@ import { Toast, type ToastMessage } from '../components/Toast';
 import { TrendChart } from '../components/TrendChart';
 import { ServersTable, UsersTable } from '../components/UsageTables';
 import { useDashboardData } from '../hooks/useMetrics';
-import { DiscordUsersContext, useDiscordUsers } from '../hooks/useDiscordUsers';
+import { DiscordUsersContext, useDiscordUsers, type DiscordUser } from '../hooks/useDiscordUsers';
+import { DEFAULT_USERS_VIEW, usersTable, type UsersView } from '../lib/userTable';
 import { apiDelete, apiGet, apiPost, logout } from '../api/client';
 import type { BlockedUserRow, BlockedUsersResponse } from '../types/metrics';
 import { currentMonthUTC, formatMoney, formatNumber, formatPercent, formatUtcTime, shortId } from '../lib/format';
 
+const USERS_PAGE_SIZE = 10;
+
 export function DashboardPage() {
   const [month, setMonth] = useState(currentMonthUTC());
-  const [usersPage, setUsersPage] = useState(1);
-  const [usersQuery, setUsersQuery] = useState('');
+  const [usersView, setUsersView] = useState<UsersView>(DEFAULT_USERS_VIEW);
   const [serversPage, setServersPage] = useState(1);
   const [serversQuery, setServersQuery] = useState('');
 
-  const data = useDashboardData({ month, usersPage, usersQuery, serversPage, serversQuery });
+  const data = useDashboardData({ month, serversPage, serversQuery });
   const summary = data.month?.summary ?? null;
   const billing = data.month?.billing ?? null;
 
@@ -58,14 +60,24 @@ export function DashboardPage() {
 
   const blockedIds = useMemo(() => new Set(blocked.map((row) => row.user_id)), [blocked]);
 
-  // Every user ID on the page, for usernames and avatars.
+  // Names and avatars the users list came with: what the Users search and
+  // name sort use (the API keeps recent users' names in memory).
+  const knownProfiles = useMemo(() => {
+    const profiles = new Map<string, DiscordUser | null>();
+    (data.users?.rows ?? []).forEach((row) => row.profile && profiles.set(row.user_id, row.profile));
+    return profiles;
+  }, [data.users]);
+  const users = useMemo(() => usersTable(data.users?.rows ?? [], usersView, knownProfiles, USERS_PAGE_SIZE), [data.users, usersView, knownProfiles]);
+
+  // Every other user ID on the page, looked up for usernames and avatars.
   const visibleUserIds = [
-    ...(data.users?.rows ?? []).map((row) => row.user_id),
+    ...users.rows.filter((row) => !knownProfiles.has(row.user_id)).map((row) => row.user_id),
     ...(data.month?.rateLimited.rows ?? []).map((row) => row.user_id),
     ...(data.month?.topRequesters.rows ?? []).map((row) => row.user_id),
     ...blocked.map((row) => row.user_id)
   ];
-  const discordUsers = useDiscordUsers(visibleUserIds);
+  const lookedUp = useDiscordUsers(visibleUserIds);
+  const discordUsers = useMemo(() => new Map([...lookedUp, ...knownProfiles]), [lookedUp, knownProfiles]);
 
   const showToast = useCallback((text: string, undo?: () => void) => {
     toastId.current += 1;
@@ -102,13 +114,13 @@ export function DashboardPage() {
 
   function changeMonth(nextMonth: string) {
     setMonth(nextMonth);
-    setUsersPage(1);
+    setUsersView((view) => ({ ...view, page: 1 }));
     setServersPage(1);
   }
 
-  const searchUsers = useCallback((query: string) => {
-    setUsersQuery(query);
-    setUsersPage(1);
+  // Any change but a page turn goes back to page 1.
+  const changeUsersView = useCallback((change: Partial<UsersView>) => {
+    setUsersView((view) => ({ ...view, ...change, page: change.page ?? 1 }));
   }, []);
   const searchServers = useCallback((query: string) => {
     setServersQuery(query);
@@ -186,14 +198,14 @@ export function DashboardPage() {
 
         <section className="mt-6 grid gap-4 lg:grid-cols-2">
           <UsersTable
-            rows={data.users?.rows ?? []}
-            page={usersPage}
-            pageSize={10}
-            totalRows={data.users?.total_rows ?? 0}
+            rows={users.rows}
+            page={users.page}
+            pageSize={USERS_PAGE_SIZE}
+            totalRows={users.total}
             overallTotal={data.users?.overall_total}
-            query={usersQuery}
-            onPageChange={setUsersPage}
-            onSearch={searchUsers}
+            languages={users.languages}
+            view={usersView}
+            onViewChange={changeUsersView}
             blockedIds={blockedIds}
             onToggleBlock={toggleBlock}
           />

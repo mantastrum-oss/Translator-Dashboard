@@ -5,7 +5,7 @@ import type {
   BillingResponse,
   DashboardSummaryResponse,
   GuildsResponse,
-  PaginatedUsersResponse,
+  DashboardUsersResponse,
   RateLimitAbusersResponse,
   TimeseriesResponse,
   TopAbusersResponse
@@ -63,15 +63,11 @@ export interface MonthData {
 
 export function useDashboardData({
   month,
-  usersPage,
-  usersQuery,
   serversPage,
   serversQuery,
   pageSize = 10
 }: {
   month: string;
-  usersPage: number;
-  usersQuery: string;
   serversPage: number;
   serversQuery: string;
   pageSize?: number;
@@ -89,9 +85,9 @@ export function useDashboardData({
     return { summary, timeseries, rateLimited, topRequesters, billing, loadedAt: new Date().toISOString() };
   });
 
-  const users = useRequest<PaginatedUsersResponse>(`${month}|${usersPage}|${usersQuery}`, () =>
-    apiGet<PaginatedUsersResponse>('/api/dashboard/users', { ...range, page: usersPage, page_size: pageSize, ...(usersQuery ? { q: usersQuery } : {}) })
-  );
+  // The whole month at once: the Users card searches, filters and sorts it in
+  // the browser, so it loads again only with the month or on Refresh.
+  const users = useRequest<DashboardUsersResponse>(month, () => apiGet<DashboardUsersResponse>('/api/dashboard/users', range));
 
   const servers = useRequest<GuildsResponse>(`${month}|${serversPage}|${serversQuery}`, () =>
     apiGet<GuildsResponse>('/api/dashboard/guilds', { ...range, page: serversPage, page_size: pageSize, ...(serversQuery ? { q: serversQuery } : {}) })

@@ -90,3 +90,39 @@ export function ShowAllButton({ expanded, total, onToggle }: { expanded: boolean
     </div>
   );
 }
+
+/**
+ * A column header that sorts the table when clicked: the first click on a
+ * column uses its usual direction, the next one flips it.
+ */
+export function SortHeader<Key extends string>({
+  label,
+  column,
+  sort,
+  dir,
+  onSort,
+  className = th
+}: {
+  label: string;
+  column: Key;
+  sort: Key;
+  dir: 'asc' | 'desc';
+  onSort: (column: Key) => void;
+  className?: string;
+}) {
+  const active = sort === column;
+  return (
+    <th className={className} aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <button
+        type="button"
+        onClick={() => onSort(column)}
+        className={`inline-flex items-center gap-1 rounded font-medium transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${active ? 'text-ink' : ''}`}
+      >
+        {label}
+        <span aria-hidden="true" className={active ? '' : 'text-ink/40'}>
+          {active ? (dir === 'asc' ? '↑' : '↓') : '↕'}
+        </span>
+      </button>
+    </th>
+  );
+}

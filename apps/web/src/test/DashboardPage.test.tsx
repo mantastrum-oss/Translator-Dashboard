@@ -17,6 +17,18 @@ function rateLimitedRows(count: number) {
   }));
 }
 
+const BOB = '200000000000000001';
+const ANN = '200000000000000002';
+const NOBODY = '200000000000000003';
+const profile = (id: string, name: string) => ({ id, username: name.toLowerCase(), display_name: name, avatar_url: 'https://cdn.discordapp.com/embed/avatars/1.png' });
+// USER has no profile yet, so the page looks it up; Bob and Ann come with theirs.
+const USERS = [
+  { user_id: USER, translated_characters: 37256, successful_events: 8, failed_events: 7, language: 'lt', profile: null },
+  { user_id: BOB, translated_characters: 1200, successful_events: 3, failed_events: 2, language: 'en', profile: profile(BOB, 'Bob') },
+  { user_id: ANN, translated_characters: 500, successful_events: 2, failed_events: 9, language: 'en', profile: profile(ANN, 'Ann') },
+  { user_id: NOBODY, translated_characters: 50, successful_events: 1, failed_events: 0, language: null, profile: null }
+];
+
 let blockedRows: { user_id: string; blocked_at: string }[] = [];
 let discordAvailable = false;
 
@@ -47,7 +59,7 @@ function mockResponse(url: string, init?: RequestInit) {
     };
   }
   if (url.includes('/dashboard/users')) {
-    return { month: '2026-08', timezone: 'UTC', page: 1, page_size: 10, total_rows: 1, rows: [{ user_id: USER, translated_characters: 37256, successful_events: 8, failed_events: 7 }] };
+    return { start: '2026-08-01', end: '2026-08-31', overall_total: 1438, rows: USERS };
   }
   if (url.includes('/guilds')) {
     return { start: '2026-08-01', end: '2026-08-31', page: 1, page_size: 10, total_rows: 1, rows: [{ guild_id: '900000000000000001', translations: 8, successful: 8, characters: 216289 }] };
@@ -124,13 +136,66 @@ describe('DashboardPage', () => {
     );
   });
 
-  it('searches users on the server', async () => {
+  it('searches users by name or ID in the browser, without asking the API again', async () => {
     const fetchMock = mockApi();
     render(<App />);
     await screen.findByText('37,256');
+    const usersCalls = () => fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/dashboard/users')).length;
+    const calls = usersCalls();
 
-    fireEvent.change(screen.getByPlaceholderText('Search all user IDs'), { target: { value: '5678' } });
-    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/api/dashboard/users') && String(url).includes('q=5678'))).toBe(true));
+    fireEvent.change(screen.getByPlaceholderText('Search by name, @username or ID'), { target: { value: '@BO' } });
+    await waitFor(() => expect(screen.queryByText('37,256')).not.toBeInTheDocument());
+    expect(screen.getByText('Bob')).toBeInTheDocument();
+    expect(screen.queryByText('Ann')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText('Search by name, @username or ID'), { target: { value: '0003' } });
+    await waitFor(() => expect(screen.getByText(NOBODY)).toBeInTheDocument());
+    expect(screen.queryByText('Bob')).not.toBeInTheDocument();
+    expect(usersCalls()).toBe(calls);
+  });
+
+  it('sorts users by a column, then flips the order', async () => {
+    const user = userEvent.setup();
+    mockApi();
+    render(<App />);
+    await screen.findByText('37,256');
+    const usersCard = within(screen.getByRole('heading', { name: /^Users/ }).closest('section')!);
+    const order = () => usersCard.getAllByRole('row').slice(1).map((row) => row.querySelector('.font-mono')?.textContent);
+
+    expect(order()).toEqual([USER, BOB, ANN, NOBODY]);
+    await user.click(usersCard.getByRole('button', { name: /^User/ }));
+    // Named users A→Z, then those without a known name.
+    expect(order()).toEqual([ANN, BOB, USER, NOBODY]);
+    expect(usersCard.getByRole('columnheader', { name: /^User/ })).toHaveAttribute('aria-sort', 'ascending');
+    await user.click(usersCard.getByRole('button', { name: /^User/ }));
+    expect(order()).toEqual([BOB, ANN, USER, NOBODY]);
+
+    await user.click(usersCard.getByRole('button', { name: /^Failed/ }));
+    expect(order()).toEqual([ANN, USER, BOB, NOBODY]);
+  });
+
+  it('filters users by language from the list, the chips and the table', async () => {
+    const user = userEvent.setup();
+    mockApi();
+    render(<App />);
+    await screen.findByText('37,256');
+    const usersCard = within(screen.getByRole('heading', { name: /^Users/ }).closest('section')!);
+
+    await user.click(usersCard.getByRole('button', { name: 'Language' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Filter by language' }));
+    expect(dialog.getByText('No language')).toBeInTheDocument();
+    await user.type(dialog.getByLabelText('Find a language'), 'eng');
+    expect(dialog.queryByText('Lithuanian')).not.toBeInTheDocument();
+    await user.click(dialog.getByRole('checkbox'));
+    await user.click(dialog.getByRole('button', { name: 'Done' }));
+    expect(usersCard.queryByText('37,256')).not.toBeInTheDocument();
+    expect(usersCard.getByText('Bob')).toBeInTheDocument();
+    expect(usersCard.getByText('Ann')).toBeInTheDocument();
+
+    await user.click(usersCard.getByRole('button', { name: 'Remove English filter' }));
+    await user.click(usersCard.getByRole('button', { name: 'Show only Lithuanian users' }));
+    expect(usersCard.getByText('37,256')).toBeInTheDocument();
+    expect(usersCard.queryByText('Bob')).not.toBeInTheDocument();
   });
 
   it('shows the top 10 rate-limited users until Show all', async () => {

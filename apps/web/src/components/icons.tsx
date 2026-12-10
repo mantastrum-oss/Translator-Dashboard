@@ -55,3 +55,19 @@ export function SearchIcon() {
     </svg>
   );
 }
+
+export function ChevronDownIcon() {
+  return (
+    <svg {...base} width={14} height={14}>
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+export function CloseIcon() {
+  return (
+    <svg {...base} width={12} height={12} strokeWidth={2.5}>
+      <path d="M18 6 6 18M6 6l12 12" />
+    </svg>
+  );
+}

@@ -2,6 +2,8 @@
 
 Looked up with the bot token (GET /users/{id}) and kept in memory only, for
 up to 24 hours: nothing is written to the database (privacy notice §1 and §4).
+A background job (name_refresh.py) looks recent users up again every few hours,
+so the Users search can find them by name.
 """
 
 import json
@@ -20,6 +22,8 @@ CDN = "https://cdn.discordapp.com"
 FOUND_TTL = 24 * 3600
 MISSING_TTL = 24 * 3600  # unknown user (404)
 ERROR_TTL = 5 * 60  # rate limit or network error: try again soon
+REFRESH_AFTER = 12 * 3600  # refresh() looks a profile up again once it is this old
+RATE_LIMIT_PAUSE = 30.0  # refresh() waits this long after Discord answers 429
 MAX_ENTRIES = 5000
 WORKERS = 4
 
@@ -92,12 +96,52 @@ class DiscordUserCache:
 
     def _load(self, user_id: str) -> DiscordUser | None:
         status, body = self._fetch(user_id)
+        return self._save(user_id, status, body)
+
+    def _save(self, user_id: str, status: int, body: dict | None, keep_on_error: bool = False) -> DiscordUser | None:
         if status == 200 and body is not None:
             profile = to_profile(user_id, body)
             self._store(user_id, FOUND_TTL, profile)
             return profile
+        if status != 404 and keep_on_error:
+            with self._lock:
+                hit, profile = self._cached(user_id)
+            if hit:
+                return profile  # a failed refresh keeps the profile we already have
         self._store(user_id, MISSING_TTL if status == 404 else ERROR_TTL, None)
         return None
+
+    def cached(self, user_ids: list[str]) -> dict[str, DiscordUser]:
+        """Profiles already in memory and less than a day old; never asks Discord."""
+        now = self._clock()
+        with self._lock:
+            entries = {user_id: self._entries.get(user_id) for user_id in user_ids}
+        return {user_id: entry[1] for user_id, entry in entries.items() if entry and entry[0] > now and entry[1] is not None}
+
+    def refresh(
+        self,
+        user_ids: list[str],
+        pause: float = 0.25,
+        sleep: Callable[[float], object] = time.sleep,
+        stop: threading.Event | None = None,
+    ) -> int:
+        """Look up again, one at a time, each user whose profile is missing or
+        older than REFRESH_AFTER, so renames show up and name search covers them.
+        Returns how many were asked for. Stops early when `stop` is set."""
+        asked = 0
+        for user_id in user_ids:
+            if stop is not None and stop.is_set():
+                break
+            with self._lock:
+                entry = self._entries.get(user_id)
+            # entry[0] is when it expires; a FOUND_TTL entry younger than REFRESH_AFTER is left alone.
+            if entry and entry[0] - self._clock() > FOUND_TTL - REFRESH_AFTER:
+                continue
+            status, body = self._fetch(user_id)
+            self._save(user_id, status, body, keep_on_error=True)
+            asked += 1
+            sleep(RATE_LIMIT_PAUSE if status == 429 else pause)
+        return asked
 
     def lookup(self, user_ids: list[str]) -> dict[str, DiscordUser | None]:
         result: dict[str, DiscordUser | None] = {}

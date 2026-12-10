@@ -1,15 +1,16 @@
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.bot_status import current_status
 from app.db import get_db
 from app.config import get_settings
-from app.schemas import BillingResponse, MonthParam, DashboardErrorsResponse, DashboardSummaryResponse, GuildsResponse, PaginatedUsersResponse, RateLimitAbusersResponse, SourcesResponse, TimeseriesResponse, TopAbusersResponse
+from app.schemas import BillingResponse, MonthParam, DashboardErrorsResponse, DashboardSummaryResponse, DashboardUserRow, DashboardUsersResponse, GuildsResponse, RateLimitAbusersResponse, SourcesResponse, TimeseriesResponse, TopAbusersResponse
 from app.services.billing_service import billing_for_month
+from app.services.discord_users import get_user_cache
 from app.services.metrics_service import MetricsService
-from app.services.user_languages import languages_for
+from app.services.user_languages import all_languages
 from app.supabase_client import get_supabase_admin_client
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
@@ -19,7 +20,6 @@ def _dates(start: date | None, end: date | None) -> tuple[date, date]:
     resolved_end = end or date.today()
     resolved_start = start or (resolved_end - timedelta(days=29))
     if resolved_start > resolved_end:
-        from fastapi import HTTPException
         raise HTTPException(status_code=422, detail="start must be on or before end")
     return resolved_start, resolved_end
 
@@ -60,23 +60,23 @@ def guilds(
     return response
 
 
-@router.get("/users", response_model=PaginatedUsersResponse)
-def users(
-    start: date | None = None,
-    end: date | None = None,
-    page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=50, ge=1, le=200),
-    q: str | None = Query(default=None, max_length=32, description="Part of a user ID; searches every user, not one page"),
-    db: Session = Depends(get_db),
-):
+@router.get("/users", response_model=DashboardUsersResponse)
+def users(start: date | None = None, end: date | None = None, db: Session = Depends(get_db)) -> DashboardUsersResponse:
+    """Every user active in the range, with the language they picked and their
+    Discord name if the API has it in memory. The dashboard loads this once per
+    month (and on Refresh) and searches, filters and sorts it in the browser."""
     resolved_start, resolved_end = _dates(start, end)
     service = MetricsService(db)
-    response = service.dashboard_users(resolved_start, resolved_end, page, page_size, (q or "").strip() or None)
-    response.overall_total = service.all_time_users()
-    languages = languages_for(get_supabase_admin_client(), [row.user_id for row in response.rows])
-    for row in response.rows:
-        row.language = languages.get(row.user_id)
-    return response
+    totals = service.dashboard_user_totals(resolved_start, resolved_end)
+    languages = all_languages(get_supabase_admin_client())
+    cache = get_user_cache(get_settings().discord_token)
+    profiles = cache.cached([row.user_id for row in totals]) if cache else {}
+    rows = [
+        DashboardUserRow(**row.model_dump(exclude={"language"}), language=languages.get(row.user_id), profile=profiles.get(row.user_id))
+        for row in totals
+    ]
+    rows.sort(key=lambda row: (-row.translated_characters, row.user_id))
+    return DashboardUsersResponse(start=resolved_start, end=resolved_end, rows=rows, overall_total=service.all_time_users())
 
 
 @router.get("/rate-limit-abusers", response_model=RateLimitAbusersResponse)

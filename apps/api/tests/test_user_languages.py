@@ -1,20 +1,23 @@
-from app.services.user_languages import languages_for
+from app.services import user_languages
+from app.services.user_languages import all_languages
 
 
 class _Query:
     def __init__(self, rows, calls):
         self.rows, self.calls = rows, calls
+        self.window = (0, len(rows))
 
     def select(self, columns):
         self.calls.append(("select", columns))
         return self
 
-    def in_(self, column, values):
-        self.calls.append(("in", column, list(values)))
+    def range(self, start, end):
+        self.calls.append(("range", start, end))
+        self.window = (start, end + 1)
         return self
 
     def execute(self):
-        return type("Result", (), {"data": self.rows})()
+        return type("Result", (), {"data": self.rows[self.window[0] : self.window[1]]})()
 
 
 class _Client:
@@ -28,19 +31,22 @@ class _Client:
         return _Query(self.rows, self.calls)
 
 
-def test_maps_user_ids_to_chosen_language():
+def test_maps_every_user_to_chosen_language():
     client = _Client(rows=[{"user_id": 111, "language_code": "lt"}, {"user_id": "222", "language_code": None}])
-    assert languages_for(client, ["111", "222", "333"]) == {"111": "lt"}
+    assert all_languages(client) == {"111": "lt"}
     assert ("table", "user_languages") in client.calls
-    assert ("in", "user_id", ["111", "222", "333"]) in client.calls
 
 
-def test_no_client_or_no_ids_skips_lookup():
-    assert languages_for(None, ["111"]) == {}
-    client = _Client()
-    assert languages_for(client, []) == {}
-    assert client.calls == []
+def test_reads_past_the_1000_row_page(monkeypatch):
+    monkeypatch.setattr(user_languages, "PAGE_SIZE", 2)
+    client = _Client(rows=[{"user_id": str(n), "language_code": "en"} for n in range(5)])
+    assert len(all_languages(client)) == 5
+    assert [call for call in client.calls if call[0] == "range"] == [("range", 0, 1), ("range", 2, 3), ("range", 4, 5)]
+
+
+def test_no_client_skips_lookup():
+    assert all_languages(None) == {}
 
 
 def test_lookup_failure_returns_empty():
-    assert languages_for(_Client(fail=True), ["111"]) == {}
+    assert all_languages(_Client(fail=True)) == {}
