@@ -210,7 +210,6 @@ export function DashboardPage() {
         </section>
 
         <section className="mt-6 grid gap-4 lg:grid-cols-2">
-          <div id="users-card" className="min-w-0 scroll-mt-4">
           <UsersTable
             rows={users.rows}
             page={users.page}
@@ -223,7 +222,6 @@ export function DashboardPage() {
             blockedIds={blockedIds}
             onToggleBlock={toggleBlock}
           />
-          </div>
           <ServersTable
             rows={(data.servers?.rows ?? []).map((row) => ({
               guild_id: row.guild_id,

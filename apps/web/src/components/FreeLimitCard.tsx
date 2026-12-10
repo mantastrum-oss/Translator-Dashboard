@@ -13,10 +13,6 @@ const FILTERS: Record<Filter, { title: string; match: (user: FreeLimitUser) => b
   converted: { title: 'Reached the limit, then bought', match: (user) => user.reached && user.first_pack_at !== null }
 };
 
-function users(count: number) {
-  return `${formatNumber(count)} ${count === 1 ? 'user' : 'users'}`;
-}
-
 function Tile({
   label,
   value,
@@ -79,7 +75,8 @@ function Row({ user }: { user: FreeLimitUser }) {
 
 /**
  * Who used up the free monthly characters, who bought a pack, and how many of
- * those who reached the limit then bought. The tiles filter the list; the list
+ * those who reached the limit then bought. The tiles filter the list (their
+ * titles name it, so the list has no heading of its own); the list
  * scrolls inside the card, which is as tall as the chart beside it.
  */
 export function FreeLimitCard({ billing }: { billing: BillingResponse | null }) {
@@ -93,14 +90,9 @@ export function FreeLimitCard({ billing }: { billing: BillingResponse | null }) 
 
   return (
     <section className="flex h-full min-h-0 flex-col rounded-2xl bg-white p-4 shadow-panel">
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="font-heading text-lg text-ink">
-          Free limit <span className="font-body text-sm text-ink/70">{limit}</span>
-        </h2>
-        <a href="#users-card" className="text-sm font-semibold text-ink/70 transition hover:text-ink hover:underline">
-          Users card →
-        </a>
-      </div>
+      <h2 className="mb-3 font-heading text-lg text-ink">
+        Free limit <span className="font-body text-sm text-ink/70">{limit}</span>
+      </h2>
 
       {!billing ? (
         <p className="py-8 text-center text-sm text-ink/70">—</p>
@@ -110,7 +102,6 @@ export function FreeLimitCard({ billing }: { billing: BillingResponse | null }) 
         <>
           <div className="grid shrink-0 grid-cols-3 gap-1.5">
             <Tile label="Reached limit" value={reached} active={filter === 'reached'} onClick={() => pick('reached')} />
-            <Tile label="Bought a pack" value={billing.buyers} active={filter === 'bought'} onClick={() => pick('bought')} />
             <Tile
               label="Then bought"
               value={billing.users_reached_and_bought}
@@ -118,16 +109,13 @@ export function FreeLimitCard({ billing }: { billing: BillingResponse | null }) 
               active={filter === 'converted'}
               onClick={() => pick('converted')}
             />
+            <Tile label="Bought a pack" value={billing.buyers} active={filter === 'bought'} onClick={() => pick('bought')} />
           </div>
 
-          <div className="mb-0.5 mt-2.5 flex shrink-0 justify-between text-xs text-ink/70">
-            <span>{FILTERS[filter].title}</span>
-            <span>{users(shown.length)}</span>
-          </div>
           {shown.length === 0 ? (
             <p className="py-6 text-center text-sm text-ink/70">No one yet this month.</p>
           ) : (
-            <ul className="min-h-0 flex-1 overflow-y-auto pr-1" aria-label={FILTERS[filter].title}>
+            <ul className="mt-3 min-h-0 flex-1 overflow-y-auto pr-1" aria-label={FILTERS[filter].title}>
               {shown.map((user) => (
                 <Row key={user.user_id} user={user} />
               ))}
