@@ -107,60 +107,26 @@ def test_cached_never_asks_discord_and_skips_old_or_missing():
     assert fake.calls == [ALICE, GONE]
 
 
-def test_refresh_looks_up_missing_and_half_day_old_profiles():
-    fake = FakeDiscord({ALICE: (200, {"username": "alice", "global_name": "Alice", "avatar": None}), GONE: (404, None)})
-    clock = Clock()
-    cache = DiscordUserCache(fake, clock)
-    pauses = []
-    assert cache.refresh([ALICE, GONE], pause=0.5, sleep=pauses.append) == 2
-    assert pauses == [0.5, 0.5]
+def test_endpoint_prefers_profiles_the_bot_saved(client, api_key, monkeypatch):
+    from app.services.discord_users import DiscordUser
 
-    clock.now += 11 * 3600
-    assert cache.refresh([ALICE, GONE], sleep=pauses.append) == 0
-
-    # A rename shows up once the profile is over 12 hours old.
-    fake.responses[ALICE] = (200, {"username": "alice", "global_name": "Alicia", "avatar": None})
-    clock.now += 2 * 3600
-    assert cache.refresh([ALICE], sleep=pauses.append) == 1
-    assert cache.cached([ALICE])[ALICE].display_name == "Alicia"
-
-
-def test_failed_refresh_keeps_the_known_name_and_waits_after_rate_limit():
+    saved = DiscordUser(id=GONE, username="saved", display_name="Saved", avatar_url="")
+    monkeypatch.setattr("app.routes.discord.stored_profiles", lambda client, ids: {GONE: saved} if GONE in ids else {})
     fake = FakeDiscord({ALICE: (200, {"username": "alice", "global_name": "Alice", "avatar": None})})
-    clock = Clock()
-    cache = DiscordUserCache(fake, clock)
-    cache.lookup([ALICE])
-    clock.now += 13 * 3600
-    fake.responses[ALICE] = (429, None)
-    pauses = []
-    cache.refresh([ALICE], sleep=pauses.append)
-    assert cache.cached([ALICE])[ALICE].display_name == "Alice"
-    assert pauses == [discord_users.RATE_LIMIT_PAUSE]
+    monkeypatch.setattr("app.routes.discord.get_user_cache", lambda token: DiscordUserCache(fake))
+    body = client.get("/api/discord/users", params={"ids": f"{ALICE},{GONE}"}, headers=api_key).json()
+    assert body["users"][GONE]["display_name"] == "Saved"
+    assert body["users"][ALICE]["display_name"] == "Alice"
+    # Only the user the bot hasn't saved is asked from Discord.
+    assert fake.calls == [ALICE]
 
 
-def test_refresh_stops_when_asked():
-    import threading
+def test_endpoint_without_token_still_shows_saved_profiles(client, api_key, monkeypatch):
+    from app.services.discord_users import DiscordUser
 
-    fake = FakeDiscord({ALICE: (200, {"username": "alice", "global_name": None, "avatar": None})})
-    stop = threading.Event()
-    stop.set()
-    assert DiscordUserCache(fake).refresh([ALICE], sleep=lambda _: None, stop=stop) == 0
-    assert fake.calls == []
-
-
-def test_refresh_waits_as_discord_rate_limit_headers_say():
-    fake = FakeDiscord({ALICE: (200, {"username": "alice", "global_name": None, "avatar": None}, 27.5)})
-    pauses = []
-    DiscordUserCache(fake).refresh([ALICE], pause=0.25, sleep=pauses.append)
-    assert pauses == [27.5]
-
-
-def test_rate_limit_wait_reads_the_headers():
-    from app.services.discord_users import rate_limit_wait
-
-    assert rate_limit_wait(429, {"Retry-After": "12.5"}) == 12.5
-    assert rate_limit_wait(429, {}) == discord_users.RATE_LIMIT_PAUSE
-    # Keep the last request of the window for the rows on screen.
-    assert rate_limit_wait(200, {"X-RateLimit-Remaining": "1", "X-RateLimit-Reset-After": "28.3"}) == 28.3
-    assert rate_limit_wait(200, {"X-RateLimit-Remaining": "3", "X-RateLimit-Reset-After": "28.3"}) == 0.0
-    assert rate_limit_wait(404, {}) == 0.0
+    saved = DiscordUser(id=ALICE, username="alice", display_name="Alice", avatar_url="")
+    monkeypatch.setattr("app.routes.discord.stored_profiles", lambda client, ids: {ALICE: saved})
+    monkeypatch.setattr("app.routes.discord.get_user_cache", lambda token: None)
+    body = client.get("/api/discord/users", params={"ids": ALICE}, headers=api_key).json()
+    assert body["available"] is True
+    assert body["users"][ALICE]["display_name"] == "Alice"

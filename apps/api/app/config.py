@@ -19,9 +19,6 @@ class Settings(BaseSettings):
     free_monthly_chars: int = 15000
     # The bot token, only to look up usernames and avatars (GET /users/{id}). Optional.
     discord_token: str = ""
-    # How often recent users' names are looked up again in the background, so
-    # the Users table can be searched by name. 0 turns it off.
-    discord_name_refresh_hours: float = 12
     api_key: str = ""
     app_env: str = "development"
     api_port: int = 8000

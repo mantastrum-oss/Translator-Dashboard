@@ -85,7 +85,7 @@ export function UsersTable({
         empty={
           rows.length === 0
             ? filtered
-              ? `No user matches these filters.${view.query ? ' Names are known for users active in the last month.' : ''}`
+              ? `No user matches these filters.${view.query ? ' Names are known for users who translated in the last 2 months.' : ''}`
               : 'No users this month.'
             : undefined
         }
