@@ -114,6 +114,38 @@ def test_users_refused_for_quota_count_as_reached():
     assert ("gte", "created_at", "2026-11-01T00:00:00+00:00") in filters
     assert ("lt", "created_at", "2026-12-01T00:00:00+00:00") in filters
 
+
+def test_free_limit_users_lists_who_reached_and_who_bought():
+    client = FakeClient(
+        packs=[
+            {"user_id": "a", "amount_cents": 300, "currency": "eur", "refunded_at": None, "purchased_at": "2026-11-09T10:00:00+00:00"},
+            {"user_id": "a", "amount_cents": 300, "currency": "eur", "refunded_at": None, "purchased_at": "2026-11-04T10:00:00+00:00"},
+            {"user_id": "d", "amount_cents": 300, "currency": "eur", "refunded_at": None, "purchased_at": "2026-11-02T08:00:00+00:00"},
+            {"user_id": "e", "amount_cents": 300, "currency": "eur", "refunded_at": "2026-11-03T00:00:00Z", "purchased_at": "2026-11-02T09:00:00+00:00"},
+        ],
+        usage=[
+            {"user_id": "a", "used_chars": 23000, "paid_chars": 8000},  # reached, bought twice
+            {"user_id": "b", "used_chars": 15000, "paid_chars": 0},     # reached, no pack
+            {"user_id": "c", "used_chars": 16000, "paid_chars": 0},     # reached, no pack, more chars
+            {"user_id": "d", "used_chars": 4000, "paid_chars": 0},      # bought before the limit
+            {"user_id": "f", "used_chars": 900, "paid_chars": 0},       # neither: not listed
+        ],
+        events=[{"user_id": 7}],  # refused, no usage row
+    )
+    result = billing_for_month(client, "2026-11", 15000)
+    people = [(u.user_id, u.used_chars, u.reached, u.first_pack_at) for u in result.free_limit_users]
+    assert people == [
+        ("a", 23000, True, "2026-11-04T10:00:00+00:00"),  # earliest pack, refunded one ignored
+        ("c", 16000, True, None),
+        ("b", 15000, True, None),
+        ("7", 0, True, None),
+        ("d", 4000, False, "2026-11-02T08:00:00+00:00"),
+    ]
+    assert result.users_reached_free_limit == 4
+    assert result.users_reached_and_bought == 1
+    assert result.buyers == 2
+
+
 def test_billing_endpoint_requires_a_session(client):
     assert client.get("/api/dashboard/billing", params={"month": "2026-11"}).status_code == 401
 

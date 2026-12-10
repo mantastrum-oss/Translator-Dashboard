@@ -55,7 +55,12 @@ function mockResponse(url: string, init?: RequestInit) {
   if (url.includes('/billing')) {
     return {
       month: '2026-08', available: true, free_monthly_chars: 15000, packs_sold: 5, revenue_cents: 2300,
-      currency: 'eur', users_reached_free_limit: 12, users_reached_and_bought: 4, buyers: 5
+      currency: 'eur', users_reached_free_limit: 12, users_reached_and_bought: 4, buyers: 5,
+      free_limit_users: [
+        { user_id: USER, used_chars: 23000, reached: true, first_pack_at: '2026-08-04T10:00:00+00:00' },
+        { user_id: '400000000000000077', used_chars: 15000, reached: true, first_pack_at: null },
+        { user_id: '400000000000000088', used_chars: 4000, reached: false, first_pack_at: '2026-08-02T08:00:00+00:00' }
+      ]
     };
   }
   if (url.includes('/dashboard/users')) {
@@ -103,10 +108,30 @@ describe('DashboardPage', () => {
     expect(kpis.getByText('€23')).toBeInTheDocument();
     expect(kpis.getByText('5 packs')).toBeInTheDocument();
     expect(await screen.findByText('37,256')).toBeInTheDocument();
-    expect(screen.getByText('12 users')).toBeInTheDocument();
-    expect(screen.getByText('of them bought a pack')).toBeInTheDocument();
-    expect(screen.getByText('(33.3%)')).toBeInTheDocument();
-    expect(screen.getByText('5 users')).toBeInTheDocument();
+  });
+
+  it('lists who reached the free limit and who bought, and the tiles filter the list', async () => {
+    mockApi();
+    render(<App />);
+    const reachedTile = await screen.findByRole('button', { name: /Reached limit/ });
+    expect(reachedTile).toHaveTextContent('12');
+    expect(screen.getByRole('button', { name: /Bought a pack/ })).toHaveTextContent('5');
+    const thenBought = screen.getByRole('button', { name: /Then bought/ });
+    expect(thenBought).toHaveTextContent('4 / 12');
+
+    const list = () => within(screen.getByRole('list', { name: /Reached the limit|Bought a pack/ }));
+    expect(list().getAllByRole('listitem')).toHaveLength(3);
+    expect(list().getByText('Pack Aug 4')).toBeInTheDocument();
+    expect(list().getAllByText('Limit')).toHaveLength(2);
+
+    fireEvent.click(thenBought);
+    expect(thenBought).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('list', { name: 'Reached the limit, then bought' })).toBeInTheDocument();
+    expect(list().getAllByRole('listitem')).toHaveLength(1);
+    expect(list().getByText(USER)).toBeInTheDocument();
+
+    fireEvent.click(thenBought);
+    expect(list().getAllByRole('listitem')).toHaveLength(3);
   });
 
   it('shows dashes and Retry instead of zeros when loading fails', async () => {
@@ -224,7 +249,8 @@ describe('DashboardPage', () => {
     const fetchMock = mockApi();
     render(<App />);
 
-    expect(await screen.findByText('Alice')).toBeInTheDocument();
+    // In the Users card and in the Free limit card's list.
+    expect(await screen.findAllByText('Alice')).toHaveLength(2);
     expect(screen.getByText(USER)).toBeInTheDocument();
     const lookups = fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.includes('/api/discord/users'));
     expect(lookups.some((url) => url.includes(USER))).toBe(true);

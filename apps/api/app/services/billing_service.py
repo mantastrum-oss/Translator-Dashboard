@@ -4,7 +4,7 @@ refused translations (`translation_events` with error_code 'quota_exceeded')."""
 
 from typing import Any, Protocol
 
-from app.schemas import BillingResponse
+from app.schemas import BillingResponse, FreeLimitUser
 from app.utils.time import month_bounds_utc
 
 
@@ -44,7 +44,7 @@ def billing_for_month(client: _SupabaseLike | None, month: str, free_monthly_cha
     start_utc, end_utc = month_bounds_utc(month, "UTC")
     packs = _all_rows(
         client.table("user_packs")
-        .select("user_id,amount_cents,currency,refunded_at")
+        .select("user_id,amount_cents,currency,refunded_at,purchased_at")
         .gte("purchased_at", start_utc.isoformat())
         .lt("purchased_at", end_utc.isoformat())
         .order("id")
@@ -57,9 +57,10 @@ def billing_for_month(client: _SupabaseLike | None, month: str, free_monthly_cha
         .eq("month", month)
         .order("user_id")
     )
+    used = {str(row["user_id"]): int(row.get("used_chars") or 0) for row in usage}
     # Free characters used = everything translated minus what packs paid for.
     reached = {
-        row["user_id"]
+        str(row["user_id"])
         for row in usage
         if int(row.get("used_chars") or 0) - int(row.get("paid_chars") or 0) >= free_monthly_chars
     }
@@ -74,7 +75,23 @@ def billing_for_month(client: _SupabaseLike | None, month: str, free_monthly_cha
         .order("id")
     )
     reached |= {str(row["user_id"]) for row in refused}
-    buyers = {pack["user_id"] for pack in kept}
+    first_pack: dict[str, str] = {}
+    for pack in kept:
+        user_id, at = str(pack["user_id"]), str(pack.get("purchased_at") or "")
+        if user_id not in first_pack or (at and at < first_pack[user_id]):
+            first_pack[user_id] = at
+    buyers = set(first_pack)
+    people = [
+        FreeLimitUser(
+            user_id=user_id,
+            used_chars=used.get(user_id, 0),
+            reached=user_id in reached,
+            first_pack_at=first_pack.get(user_id) or None,
+        )
+        for user_id in reached | buyers
+    ]
+    # Reached and bought, then reached only, then bought only; most characters first.
+    people.sort(key=lambda u: (not u.reached, u.first_pack_at is None, -u.used_chars, u.user_id))
 
     currencies = {str(pack.get("currency") or "eur").lower() for pack in kept}
     return BillingResponse(
@@ -87,4 +104,5 @@ def billing_for_month(client: _SupabaseLike | None, month: str, free_monthly_cha
         users_reached_free_limit=len(reached),
         users_reached_and_bought=len(reached & buyers),
         buyers=len(buyers),
+        free_limit_users=people,
     )

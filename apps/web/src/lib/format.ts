@@ -29,6 +29,11 @@ export function formatUtcShort(iso: string): string {
   }).format(new Date(iso));
 }
 
+/** "Dec 4" in UTC. */
+export function formatUtcDay(iso: string): string {
+  return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(new Date(iso));
+}
+
 /** "14:32" in UTC. */
 export function formatUtcTime(iso: string): string {
   return new Intl.DateTimeFormat('en-US', {

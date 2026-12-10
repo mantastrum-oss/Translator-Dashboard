@@ -75,7 +75,8 @@ export function DashboardPage() {
     ...usersToLookUp,
     ...(data.month?.rateLimited.rows ?? []).map((row) => row.user_id),
     ...(data.month?.topRequesters.rows ?? []).map((row) => row.user_id),
-    ...blocked.map((row) => row.user_id)
+    ...blocked.map((row) => row.user_id),
+    ...(billing?.free_limit_users ?? []).map((row) => row.user_id).filter((id) => !knownProfiles.has(id))
   ];
   const lookedUp = useDiscordUsers(visibleUserIds);
   const discordUsers = useMemo(() => new Map([...lookedUp, ...knownProfiles]), [lookedUp, knownProfiles]);
@@ -199,9 +200,12 @@ export function DashboardPage() {
           <div className="lg:col-span-2">
             <TrendChart rows={data.month?.timeseries.rows ?? null} />
           </div>
-          {/* Only as tall as its content, not the chart beside it. */}
-          <div className="self-start">
-            <FreeLimitCard billing={billing} />
+          {/* As tall as the chart: on wide screens the card fills the row without
+              making it taller, and its user list scrolls inside. */}
+          <div className="relative h-[360px] lg:h-auto">
+            <div className="absolute inset-0">
+              <FreeLimitCard billing={billing} />
+            </div>
           </div>
         </section>
 

@@ -1,46 +1,128 @@
-import type { BillingResponse } from '../types/metrics';
-import { formatNumber, formatPercent } from '../lib/format';
-import { Panel } from './Panel';
+import { useState } from 'react';
 
-function users(count: number) {
-  return `${formatNumber(count)} ${count === 1 ? 'user' : 'users'}`;
+import { useDiscordUser } from '../hooks/useDiscordUsers';
+import type { BillingResponse, FreeLimitUser } from '../types/metrics';
+import { formatNumber, formatUtcDay } from '../lib/format';
+
+type Filter = 'all' | 'reached' | 'bought' | 'converted';
+
+const FILTERS: Record<Filter, { title: string; match: (user: FreeLimitUser) => boolean }> = {
+  all: { title: 'Reached the limit or bought', match: () => true },
+  reached: { title: 'Reached the limit', match: (user) => user.reached },
+  bought: { title: 'Bought a pack', match: (user) => user.first_pack_at !== null },
+  converted: { title: 'Reached the limit, then bought', match: (user) => user.reached && user.first_pack_at !== null }
+};
+
+function Tile({
+  label,
+  value,
+  of,
+  active,
+  onClick
+}: {
+  label: string;
+  value: number;
+  of?: number;
+  active: boolean;
+  onClick: () => void;
+}) {
+  const share = of && of > 0 ? Math.round((100 * value) / of) : null;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`flex min-w-0 flex-col gap-0.5 rounded-lg bg-ink/5 px-2.5 py-2 text-left transition hover:bg-ink/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${active ? 'ring-2 ring-inset ring-accent' : ''}`}
+    >
+      <span className="truncate text-xs text-ink/70">{label}</span>
+      <span className="font-heading text-xl tabular-nums">
+        {formatNumber(value)}
+        {of !== undefined && <span className="font-body text-sm text-ink/70"> / {formatNumber(of)}</span>}
+      </span>
+      {share !== null && (
+        <span className="mt-0.5 flex h-1 overflow-hidden rounded-full bg-amber/40" aria-hidden="true">
+          <span className="bg-accent" style={{ width: `${share}%` }} />
+        </span>
+      )}
+    </button>
+  );
+}
+
+function Row({ user }: { user: FreeLimitUser }) {
+  const profile = useDiscordUser(user.user_id);
+  return (
+    <li className="flex h-9 items-center justify-between gap-2 border-t border-ink/10">
+      <span className="flex min-w-0 items-center gap-2" title={`${formatNumber(user.used_chars)} chars this month · ${user.user_id}`}>
+        {profile ? (
+          <>
+            <img src={profile.avatar_url} alt="" width={24} height={24} loading="lazy" referrerPolicy="no-referrer" className="h-6 w-6 shrink-0 rounded-full bg-ink/10" />
+            <span className="truncate text-sm">
+              <span className="font-semibold">{profile.display_name}</span>
+              {profile.username !== profile.display_name && <span className="text-ink/60"> @{profile.username}</span>}
+            </span>
+          </>
+        ) : (
+          <span className="truncate font-mono text-xs">{user.user_id}</span>
+        )}
+      </span>
+      <span className="flex shrink-0 gap-1 text-xs font-semibold">
+        {user.reached && <span className="rounded-full bg-amber/20 px-2 py-0.5">Limit</span>}
+        {user.first_pack_at && <span className="rounded-full bg-accent/25 px-2 py-0.5">Pack {formatUtcDay(user.first_pack_at)}</span>}
+      </span>
+    </li>
+  );
 }
 
 /**
- * Users who used up the free monthly characters and how many of them bought
- * a pack, plus everyone who bought one (some buy before reaching the limit).
+ * Who used up the free monthly characters, who bought a pack, and how many of
+ * those who reached the limit then bought. The tiles filter the list (their
+ * titles name it, so the list has no heading of its own); the list
+ * scrolls inside the card, which is as tall as the chart beside it.
  */
 export function FreeLimitCard({ billing }: { billing: BillingResponse | null }) {
+  const [filter, setFilter] = useState<Filter>('all');
   const ready = billing?.available ?? false;
+  const people = billing?.free_limit_users ?? [];
+  const shown = people.filter(FILTERS[filter].match);
   const reached = billing?.users_reached_free_limit ?? 0;
-  const reachedAndBought = billing?.users_reached_and_bought ?? 0;
-  const value = 'font-heading text-2xl tabular-nums';
+  const pick = (next: Filter) => setFilter((current) => (current === next ? 'all' : next));
+  const limit = billing ? `${formatNumber(billing.free_monthly_chars / 1000)}k chars` : '';
+
   return (
-    <Panel title="Free limit">
-      <dl className="grid gap-3 text-sm">
-        <div className="flex items-baseline justify-between gap-4">
-          <dt className="text-ink/70">Reached {billing ? `${formatNumber(billing.free_monthly_chars / 1000)}k` : 'limit'}</dt>
-          <dd className={value}>{ready ? users(reached) : '—'}</dd>
-        </div>
-        <div className="flex items-baseline justify-between gap-4 pl-4">
-          <dt className="text-ink/70">of them bought a pack</dt>
-          <dd className={value}>
-            {ready ? (
-              <>
-                {formatNumber(reachedAndBought)}
-                {reached > 0 && <span className="ml-2 font-body text-sm text-ink/70">({formatPercent(reachedAndBought / reached)})</span>}
-              </>
-            ) : (
-              '—'
-            )}
-          </dd>
-        </div>
-        <div className="flex items-baseline justify-between gap-4 border-t border-ink/10 pt-3">
-          <dt className="text-ink/70">Bought a pack (anyone)</dt>
-          <dd className={value}>{ready ? users(billing?.buyers ?? 0) : '—'}</dd>
-        </div>
-      </dl>
-      {billing && !billing.available && <p className="mt-3 text-xs text-ink/70">Needs the Supabase connection.</p>}
-    </Panel>
+    <section className="flex h-full min-h-0 flex-col rounded-2xl bg-white p-4 shadow-panel">
+      <h2 className="mb-3 font-heading text-lg text-ink">
+        Free limit <span className="font-body text-sm text-ink/70">{limit}</span>
+      </h2>
+
+      {!billing ? (
+        <p className="py-8 text-center text-sm text-ink/70">—</p>
+      ) : !ready ? (
+        <p className="py-8 text-center text-sm text-ink/70">Needs the Supabase connection.</p>
+      ) : (
+        <>
+          <div className="grid shrink-0 grid-cols-3 gap-1.5">
+            <Tile label="Reached limit" value={reached} active={filter === 'reached'} onClick={() => pick('reached')} />
+            <Tile
+              label="Then bought"
+              value={billing.users_reached_and_bought}
+              of={reached}
+              active={filter === 'converted'}
+              onClick={() => pick('converted')}
+            />
+            <Tile label="Bought a pack" value={billing.buyers} active={filter === 'bought'} onClick={() => pick('bought')} />
+          </div>
+
+          {shown.length === 0 ? (
+            <p className="py-6 text-center text-sm text-ink/70">No one yet this month.</p>
+          ) : (
+            <ul className="mt-3 min-h-0 flex-1 overflow-y-auto pr-1" aria-label={FILTERS[filter].title}>
+              {shown.map((user) => (
+                <Row key={user.user_id} user={user} />
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </section>
   );
 }

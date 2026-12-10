@@ -283,6 +283,17 @@ class MetricsQuery(BaseModel):
         return value
 
 
+class FreeLimitUser(BaseModel):
+    """A user who reached the free monthly limit, bought a pack, or both."""
+
+    user_id: str
+    # Characters translated this month, free and paid.
+    used_chars: int
+    reached: bool
+    # First pack bought this month (not refunded), ISO time; None if none.
+    first_pack_at: str | None
+
+
 class BillingResponse(BaseModel):
     """Character packs (Stripe) and the free monthly allowance for one month.
 
@@ -300,3 +311,5 @@ class BillingResponse(BaseModel):
     users_reached_and_bought: int
     # Distinct users who bought a pack this month, whether or not they reached the limit.
     buyers: int
+    # Everyone counted above: reached and bought first, then reached, then bought only.
+    free_limit_users: list[FreeLimitUser] = []
