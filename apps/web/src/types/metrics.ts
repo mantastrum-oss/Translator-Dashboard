@@ -194,6 +194,15 @@ export interface BlockedUsersResponse {
   total_rows: number;
 }
 
+/** Reached the free monthly limit, bought a pack, or both. */
+export interface FreeLimitUser {
+  user_id: string;
+  used_chars: number;
+  reached: boolean;
+  /** First pack bought this month, ISO time; null if none. */
+  first_pack_at: string | null;
+}
+
 export interface BillingResponse {
   month: string;
   available: boolean;
@@ -204,4 +213,6 @@ export interface BillingResponse {
   users_reached_free_limit: number;
   users_reached_and_bought: number;
   buyers: number;
+  /** Reached and bought first, then reached only, then bought only. */
+  free_limit_users: FreeLimitUser[];
 }

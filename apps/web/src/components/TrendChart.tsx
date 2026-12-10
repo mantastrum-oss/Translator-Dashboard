@@ -34,7 +34,7 @@ export function TrendChart({ rows }: { rows: TimeseriesRow[] | null }) {
       ) : rows.length === 0 ? (
         <p className="py-16 text-center text-sm text-ink/70">No translations this month.</p>
       ) : (
-        <div className="h-56" role="img" aria-label={`Daily translations, ${rows.length} days`}>
+        <div className="h-72" role="img" aria-label={`Daily translations, ${rows.length} days`}>
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={rows} margin={{ top: 4, right: 8, bottom: 0, left: -12 }}>
               <CartesianGrid vertical={false} stroke={ink(0.1)} />
