@@ -131,8 +131,8 @@ class PaginatedUsersResponse(BaseModel):
 
 
 class DashboardUserRow(UserRow):
-    # Discord name and avatar if the API has them in memory (name_refresh.py
-    # keeps recent users there); None until looked up.
+    # Discord name and avatar: saved by the bot (discord_profiles), else from the
+    # API's in-memory lookup cache; None until known.
     profile: DiscordUser | None = None
 
 

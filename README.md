@@ -52,8 +52,8 @@ Required root vars:
 - `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` for the selected environment
 - `ANALYTICS_API_KEY` (the bot sends events and heartbeats with it; never used by the browser)
 - `DASHBOARD_PASSWORD` and `SESSION_SECRET` (dashboard login: the API checks the password and returns a signed session token valid for `SESSION_TTL_HOURS`, default 168)
-- `DISCORD_TOKEN` (optional): the bot token, used only for `GET /users/{id}` so the dashboard can show usernames and avatars. Results stay in API memory for up to 24 hours and are never stored (Translator privacy notice §1, §4). Without it the dashboard shows IDs only.
-- `DISCORD_NAME_REFRESH_HOURS` (optional, default `12`): how often the API looks up again, in the background and in memory only, the names of users active in the last 31 days, so the Users table can be searched by name. `0` turns it off; name search then finds only users shown in the last 24 hours.
+- Usernames, display names and avatars come from the Supabase table `discord_profiles`, which the bot fills whenever someone asks for a translation and empties of users inactive for 2 months (Translator privacy notice §1, §4; schema in the bot repo, `schema_discord_profiles.sql`). The Users search finds users by these names.
+- `DISCORD_TOKEN` (optional): the bot token, used only for `GET /users/{id}` to show users not in `discord_profiles` yet. Those results stay in API memory for up to 24 hours and are never stored. Without it such users show as IDs.
 - `API_PORT`
 - `WEB_PORT`
 

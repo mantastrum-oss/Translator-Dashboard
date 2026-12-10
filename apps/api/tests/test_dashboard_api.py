@@ -186,6 +186,11 @@ def test_users_lists_every_user_with_language_and_known_name(client, api_key, mo
     assert client.post("/v1/events/translation", json={**base, "created_at_utc": "2026-08-06T12:00:00+00:00", "user_id": "100000000000000000", "success": False, "error_code": "x", "char_count": 5}, headers=api_key).status_code == 202
 
     monkeypatch.setattr("app.routes.dashboard.all_languages", lambda client: {"100000000000000059": "lt"})
+    # Saved by the bot: wins over the lookup cache.
+    from app.services.discord_users import DiscordUser
+
+    saved = {"100000000000000058": DiscordUser(id="100000000000000058", username="amy", display_name="Amy", avatar_url="")}
+    monkeypatch.setattr("app.routes.dashboard.stored_profiles", lambda client: saved)
     from app.services.discord_users import DiscordUserCache
 
     cache = DiscordUserCache(lambda user_id: (200, {"username": "zed", "global_name": "Zed", "avatar": None}))
@@ -200,6 +205,7 @@ def test_users_lists_every_user_with_language_and_known_name(client, api_key, mo
     assert top["user_id"] == "100000000000000059"
     assert top["language"] == "lt"
     assert top["profile"]["display_name"] == "Zed"
+    assert body["rows"][1]["profile"]["display_name"] == "Amy"
     # Users the name cache doesn't know yet come without a profile.
     assert last["user_id"] == "100000000000000000"
     assert last["profile"] is None and last["language"] is None

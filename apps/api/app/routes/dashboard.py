@@ -10,6 +10,7 @@ from app.schemas import BillingResponse, MonthParam, DashboardErrorsResponse, Da
 from app.services.billing_service import billing_for_month
 from app.services.discord_users import get_user_cache
 from app.services.metrics_service import MetricsService
+from app.services.stored_profiles import stored_profiles
 from app.services.user_languages import all_languages
 from app.supabase_client import get_supabase_admin_client
 
@@ -63,14 +64,18 @@ def guilds(
 @router.get("/users", response_model=DashboardUsersResponse)
 def users(start: date | None = None, end: date | None = None, db: Session = Depends(get_db)) -> DashboardUsersResponse:
     """Every user active in the range, with the language they picked and their
-    Discord name if the API has it in memory. The dashboard loads this once per
-    month (and on Refresh) and searches, filters and sorts it in the browser."""
+    Discord name (saved by the bot, else from the in-memory lookup cache). The
+    dashboard loads this once per month (and on Refresh) and searches, filters
+    and sorts it in the browser."""
     resolved_start, resolved_end = _dates(start, end)
     service = MetricsService(db)
     totals = service.dashboard_user_totals(resolved_start, resolved_end)
-    languages = all_languages(get_supabase_admin_client())
+    supabase = get_supabase_admin_client()
+    languages = all_languages(supabase)
+    profiles = stored_profiles(supabase)
     cache = get_user_cache(get_settings().discord_token)
-    profiles = cache.cached([row.user_id for row in totals]) if cache else {}
+    if cache:
+        profiles = {**cache.cached([row.user_id for row in totals if row.user_id not in profiles]), **profiles}
     rows = [
         DashboardUserRow(**row.model_dump(exclude={"language"}), language=languages.get(row.user_id), profile=profiles.get(row.user_id))
         for row in totals
