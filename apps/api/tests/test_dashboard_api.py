@@ -183,7 +183,7 @@ def test_users_lists_every_user_with_language_and_known_name(client, api_key, mo
     for index in range(60):
         event = {**base, "user_id": f"10000000000000{index:04d}", "char_count": 100 + index}
         assert client.post("/v1/events/translation", json=event, headers=api_key).status_code == 202
-    assert client.post("/v1/events/translation", json={**base, "user_id": "100000000000000000", "success": False, "error_code": "x", "char_count": 5}, headers=api_key).status_code == 202
+    assert client.post("/v1/events/translation", json={**base, "created_at_utc": "2026-08-06T12:00:00+00:00", "user_id": "100000000000000000", "success": False, "error_code": "x", "char_count": 5}, headers=api_key).status_code == 202
 
     monkeypatch.setattr("app.routes.dashboard.all_languages", lambda client: {"100000000000000059": "lt"})
     from app.services.discord_users import DiscordUserCache
