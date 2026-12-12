@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { apiGet } from '../api/client';
+import { previousPeriod } from '../lib/format';
 import type {
   BillingResponse,
   DashboardSummaryResponse,
@@ -58,6 +59,8 @@ export interface MonthData {
   topRequesters: TopAbusersResponse;
   /** null when the billing endpoint failed; the rest of the page still loads. */
   billing: BillingResponse | null;
+  /** The period before, for the KPI changes; null when it failed to load. */
+  previous: { summary: DashboardSummaryResponse; start: string; end: string; partial: boolean } | null;
   loadedAt: string;
 }
 
@@ -75,14 +78,18 @@ export function useDashboardData({
   const range = monthRange(month);
 
   const monthData = useRequest<MonthData>(month, async () => {
-    const [summary, timeseries, rateLimited, topRequesters, billing] = await Promise.all([
+    const before = previousPeriod(month, new Date().toISOString().slice(0, 10));
+    const [summary, timeseries, rateLimited, topRequesters, billing, previous] = await Promise.all([
       apiGet<DashboardSummaryResponse>('/api/dashboard/summary', range),
       apiGet<TimeseriesResponse>('/api/dashboard/timeseries', range),
       apiGet<RateLimitAbusersResponse>('/api/dashboard/rate-limit-abusers', { ...range, limit: 20 }),
       apiGet<TopAbusersResponse>('/api/dashboard/top-abusers', { ...range, limit: 20 }),
-      apiGet<BillingResponse>('/api/dashboard/billing', { month }).catch(() => null)
+      apiGet<BillingResponse>('/api/dashboard/billing', { month }).catch(() => null),
+      apiGet<DashboardSummaryResponse>('/api/dashboard/summary', { start: before.start, end: before.end })
+        .then((previousSummary) => ({ summary: previousSummary, ...before }))
+        .catch(() => null)
     ]);
-    return { summary, timeseries, rateLimited, topRequesters, billing, loadedAt: new Date().toISOString() };
+    return { summary, timeseries, rateLimited, topRequesters, billing, previous, loadedAt: new Date().toISOString() };
   });
 
   // The whole month at once: the Users card searches, filters and sorts it in

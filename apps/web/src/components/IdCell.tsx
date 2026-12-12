@@ -80,7 +80,7 @@ export function UserCell({ id, blocked = false, extra }: { id: string; blocked?:
           </span>
         )}
         <span className="flex min-w-0 items-center gap-2">
-          <span className="mono font-mono truncate">{id}</span>
+          <span className={`mono font-mono truncate ${user ? '!text-dim' : ''}`}>{id}</span>
           {!user && badge}
         </span>
         {phoneLine}

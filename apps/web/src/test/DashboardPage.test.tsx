@@ -117,7 +117,8 @@ describe('DashboardPage', () => {
     expect(reachedTile).toHaveTextContent('12');
     expect(screen.getByRole('button', { name: /Pirko paketą/ })).toHaveTextContent('5');
     const thenBought = screen.getByRole('button', { name: /Tada pirko/ });
-    expect(thenBought).toHaveTextContent('4 / 12');
+    expect(thenBought).toHaveTextContent('33 %');
+    expect(thenBought).toHaveTextContent('4 iš 12');
 
     const list = () => within(screen.getByRole('list', { name: /Pasiekė limitą|Pirko paketą/ }));
     expect(list().getAllByRole('listitem')).toHaveLength(3);

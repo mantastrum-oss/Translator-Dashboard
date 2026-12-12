@@ -29,14 +29,13 @@ function Tile({
   const share = of && of > 0 ? Math.round((100 * value) / of) : null;
   return (
     <button type="button" onClick={onClick} aria-pressed={active} className="tile">
-      <span className="truncate text-xs leading-4 tile-label">{label}</span>
+      <span className="text-xs leading-4 tile-label">{label}</span>
       <span className="whitespace-nowrap font-heading text-2xl font-bold leading-7 tabular-nums">
-        {formatNumber(value)}
-        {of !== undefined && <span className="font-body text-sm font-normal text-muted"> / {formatNumber(of)}</span>}
+        {of === undefined ? formatNumber(value) : share === null ? '—' : `${share} %`}
       </span>
-      {share !== null && (
-        <span className="flex h-1 w-full overflow-hidden rounded-full bg-fg/10" aria-hidden="true">
-          <span className="bg-gradient-to-r from-[#3A47FB] to-[#7B3EF9]" style={{ width: `${share}%` }} />
+      {of !== undefined && (
+        <span className="whitespace-nowrap text-xs leading-4 text-muted">
+          {formatNumber(value)} iš {formatNumber(of)}
         </span>
       )}
     </button>

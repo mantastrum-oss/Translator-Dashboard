@@ -329,6 +329,17 @@ button {
   .sort-btn[data-active='true'] {
     color: #eeebff;
   }
+  /* Like the other tables, only the sorted column shows an arrow; with a mouse,
+     the other columns show theirs on hover (touch screens always show them). */
+  @media (hover: hover) {
+    .sort-btn .sort-idle {
+      opacity: 0;
+    }
+    .sort-btn:hover .sort-idle,
+    .sort-btn:focus-visible .sort-idle {
+      opacity: 1;
+    }
+  }
 
   /* Column widths (phones override them below). */
   .cw-lang { width: 80px; }
@@ -427,6 +438,14 @@ button {
   }
   .kpis > .card {
     padding: 16px;
+  }
+  /* Two lines for every KPI label, so the numbers in a row line up
+     even when one label ("Aktyvūs naudotojai") wraps. */
+  .kpis .label {
+    min-height: 32px;
+  }
+  .free-wrap .tile {
+    padding: 12px;
   }
   .h1 {
     font-size: 32px;
