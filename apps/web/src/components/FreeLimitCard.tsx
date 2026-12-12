@@ -28,20 +28,15 @@ function Tile({
 }) {
   const share = of && of > 0 ? Math.round((100 * value) / of) : null;
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={`flex min-w-0 flex-col gap-0.5 rounded-lg bg-ink/5 px-2.5 py-2 text-left transition hover:bg-ink/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${active ? 'ring-2 ring-inset ring-accent' : ''}`}
-    >
-      <span className="truncate text-xs text-ink/70">{label}</span>
-      <span className="font-heading text-xl tabular-nums">
+    <button type="button" onClick={onClick} aria-pressed={active} className="tile">
+      <span className="truncate text-xs leading-4 tile-label">{label}</span>
+      <span className="whitespace-nowrap font-heading text-2xl font-bold leading-7 tabular-nums">
         {formatNumber(value)}
-        {of !== undefined && <span className="font-body text-sm text-ink/70"> / {formatNumber(of)}</span>}
+        {of !== undefined && <span className="font-body text-sm font-normal text-muted"> / {formatNumber(of)}</span>}
       </span>
       {share !== null && (
-        <span className="mt-0.5 flex h-1 overflow-hidden rounded-full bg-amber/40" aria-hidden="true">
-          <span className="bg-accent" style={{ width: `${share}%` }} />
+        <span className="flex h-1 w-full overflow-hidden rounded-full bg-fg/10" aria-hidden="true">
+          <span className="bg-gradient-to-r from-[#3A47FB] to-[#7B3EF9]" style={{ width: `${share}%` }} />
         </span>
       )}
     </button>
@@ -51,23 +46,26 @@ function Tile({
 function Row({ user }: { user: FreeLimitUser }) {
   const profile = useDiscordUser(user.user_id);
   return (
-    <li className="flex h-9 items-center justify-between gap-2 border-t border-ink/10">
+    <li className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 py-2 shadow-[inset_0_1px_0_rgb(238_235_255/10%)]">
       <span className="flex min-w-0 items-center gap-2" title={`Šį mėnesį ${formatNumber(user.used_chars)} simb. · ${user.user_id}`}>
         {profile ? (
           <>
-            <img src={profile.avatar_url} alt="" width={24} height={24} loading="lazy" referrerPolicy="no-referrer" className="h-6 w-6 shrink-0 rounded-full bg-ink/10" />
-            <span className="truncate text-sm">
-              <span className="font-semibold">{profile.display_name}</span>
-              {profile.username !== profile.display_name && <span className="text-ink/60"> @{profile.username}</span>}
+            <img src={profile.avatar_url} alt="" width={28} height={28} loading="lazy" referrerPolicy="no-referrer" className="avatar" />
+            <span className="truncate">
+              <span className="font-medium text-fg">{profile.display_name}</span>
+              {profile.username !== profile.display_name && <span className="text-muted"> @{profile.username}</span>}
             </span>
           </>
         ) : (
-          <span className="truncate font-mono text-xs">{user.user_id}</span>
+          <>
+            <span className="avatar" aria-hidden="true" />
+            <span className="mono truncate">{user.user_id}</span>
+          </>
         )}
       </span>
-      <span className="flex shrink-0 gap-1 text-xs font-semibold">
-        {user.reached && <span className="rounded-full bg-amber/20 px-2 py-0.5">Limitas</span>}
-        {user.first_pack_at && <span className="rounded-full bg-accent/25 px-2 py-0.5">Paketas {formatUtcDay(user.first_pack_at)}</span>}
+      <span className="ml-auto flex shrink-0 gap-1">
+        {user.reached && <span className="badge">Limitas</span>}
+        {user.first_pack_at && <span className="badge badge-accent">Paketas {formatUtcDay(user.first_pack_at)}</span>}
       </span>
     </li>
   );
@@ -89,18 +87,19 @@ export function FreeLimitCard({ billing }: { billing: BillingResponse | null }) 
   const limit = billing ? `${formatNumber(billing.free_monthly_chars / 1000)} tūkst. simb.` : '';
 
   return (
-    <section className="flex h-full min-h-0 flex-col rounded-2xl bg-white p-4 shadow-panel">
-      <h2 className="mb-3 font-heading text-lg text-ink">
-        Nemokamas limitas <span className="font-body text-sm text-ink/70">{limit}</span>
-      </h2>
+    <section className="card h-full min-h-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="h2">Nemokamas limitas</h2>
+        {limit && <span className="badge">{limit}</span>}
+      </div>
 
       {!billing ? (
-        <p className="py-8 text-center text-sm text-ink/70">—</p>
+        <p className="m-0 py-8 text-center text-sm text-muted">—</p>
       ) : !ready ? (
-        <p className="py-8 text-center text-sm text-ink/70">Reikia Supabase ryšio.</p>
+        <p className="m-0 py-8 text-center text-sm text-muted">Reikia Supabase ryšio.</p>
       ) : (
         <>
-          <div className="grid shrink-0 grid-cols-3 gap-1.5">
+          <div className="grid shrink-0 grid-cols-3 gap-2">
             <Tile label="Pasiekė limitą" value={reached} active={filter === 'reached'} onClick={() => pick('reached')} />
             <Tile
               label="Tada pirko"
@@ -113,9 +112,9 @@ export function FreeLimitCard({ billing }: { billing: BillingResponse | null }) 
           </div>
 
           {shown.length === 0 ? (
-            <p className="py-6 text-center text-sm text-ink/70">Šį mėnesį dar nė vieno.</p>
+            <p className="m-0 py-6 text-center text-sm text-muted">Šį mėnesį dar nė vieno.</p>
           ) : (
-            <ul className="mt-3 min-h-0 flex-1 overflow-y-auto pr-1" aria-label={FILTERS[filter].title}>
+            <ul className="m-0 min-h-0 flex-1 list-none overflow-y-auto p-0" aria-label={FILTERS[filter].title}>
               {shown.map((user) => (
                 <Row key={user.user_id} user={user} />
               ))}

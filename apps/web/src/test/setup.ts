@@ -9,7 +9,7 @@ class ResizeObserverMock {
 // @ts-expect-error test shim
 global.ResizeObserver = ResizeObserverMock;
 
-// jsdom has no matchMedia; ThemeToggle reads the OS colour scheme.
+// jsdom has no matchMedia; recharts and media-aware code may ask for it.
 window.matchMedia = (query: string) =>
   ({
     matches: false,

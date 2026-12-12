@@ -6,17 +6,17 @@ import { FreeLimitCard } from '../components/FreeLimitCard';
 import { KpiCard } from '../components/KpiCard';
 import { RateLimitedTable, TopRequestersTable } from '../components/ModerationTables';
 import { MonthPicker } from '../components/MonthPicker';
-import { RefreshIcon } from '../components/icons';
-import { ThemeToggle } from '../components/ThemeToggle';
+import { LogoutIcon, RefreshIcon } from '../components/icons';
 import { Toast, type ToastMessage } from '../components/Toast';
 import { TrendChart } from '../components/TrendChart';
 import { ServersTable, UsersTable } from '../components/UsageTables';
 import { useDashboardData } from '../hooks/useMetrics';
 import { DiscordUsersContext, useDiscordUsers, type DiscordUser } from '../hooks/useDiscordUsers';
+import { capitalize } from '../lib/languages';
 import { DEFAULT_USERS_VIEW, usersTable, type UsersView } from '../lib/userTable';
 import { apiDelete, apiGet, apiPost, logout } from '../api/client';
 import type { BlockedUserRow, BlockedUsersResponse } from '../types/metrics';
-import { countOf, currentMonthUTC, formatMoney, formatNumber, formatPercent, formatUtcTime, shortId } from '../lib/format';
+import { countOf, currentMonthUTC, formatMoney, formatNumber, formatPercent, formatUtcTime, monthGenitive, shortId } from '../lib/format';
 
 const USERS_PAGE_SIZE = 10;
 const SERVERS = { one: 'serveris', few: 'serveriai', other: 'serverių' };
@@ -141,112 +141,117 @@ export function DashboardPage() {
 
   const refreshing = data.loading;
 
+  const lead = [`${capitalize(monthGenitive(month))} mėnesio vertimai, naudotojai ir pajamos`, data.month && `atnaujinta ${formatUtcTime(data.month.loadedAt)} UTC`]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
     <DiscordUsersContext.Provider value={discordUsers}>
-    <main className="min-h-screen bg-surf font-body text-ink">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <header className="mb-6 flex flex-col gap-4 border-b border-ink/10 pb-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <h1 className="font-heading text-3xl sm:text-4xl">Vertėjo analitika</h1>
-            <div className="flex items-center gap-3">
-              <BotStatus />
-              <ThemeToggle />
-              <button type="button" onClick={logout} className="text-sm text-ink/70 transition hover:text-ink">
+      <div className="min-h-screen bg-page font-body text-fg">
+        <header className="bg-hero shadow-[inset_0_-1px_0_rgb(238_235_255/10%)]">
+          <div className="wrap flex h-[72px] items-center justify-between gap-4">
+            <BotStatus />
+            <button type="button" onClick={logout} className="btn btn-square" aria-label="Atsijungti">
+              <LogoutIcon />
+              <span className="txt lg-only" style={{ minWidth: 68 }}>
                 Atsijungti
-              </button>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <MonthPicker month={month} onChange={changeMonth} />
-            <span className="text-sm text-ink/70">{data.month ? `Atnaujinta ${formatUtcTime(data.month.loadedAt)} UTC` : ''}</span>
-            <button
-              type="button"
-              onClick={() => void Promise.all([data.refresh(), loadBlocked()])}
-              disabled={refreshing}
-              aria-busy={refreshing}
-              aria-label={refreshing ? 'Atnaujinama' : 'Atnaujinti'}
-              title="Atnaujinti"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-ink/20 text-ink/70 transition hover:border-ink/40 hover:text-ink disabled:cursor-wait"
-            >
-              <RefreshIcon spinning={refreshing} />
+              </span>
             </button>
           </div>
         </header>
 
-        {data.error && (
-          <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm">
-            <span>Nepavyko įkelti duomenų. {data.error}</span>
-            <button type="button" onClick={() => void data.refresh()} className="font-semibold text-coral hover:underline">
-              Bandyti dar kartą
-            </button>
-          </div>
-        )}
-
-        <section className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5" aria-label="Pagrindiniai rodikliai">
-          <KpiCard label="Simboliai" value={summary && formatNumber(summary.total_characters)} />
-          <KpiCard label="Vertimai" value={summary && formatNumber(summary.total_translations)} />
-          <KpiCard
-            label="Sėkmingi"
-            value={summary && (summary.total_translations ? formatPercent(summary.success_rate) : '—')}
-            detail={summary && `${formatNumber(summary.failed_translations)} nepavyko`}
-          />
-          <KpiCard label="Naudotojai" value={summary && formatNumber(summary.unique_users)} detail={summary && countOf(summary.unique_guilds, SERVERS)} />
-          <KpiCard
-            label="Pajamos"
-            value={billing?.available ? formatMoney(billing.revenue_cents, billing.currency) : data.month ? '—' : null}
-            detail={billing?.available ? countOf(billing.packs_sold, PACKS) : null}
-          />
-        </section>
-
-        <section className="mt-6 grid gap-4 lg:grid-cols-3">
-          <div className="lg:col-span-2">
-            <TrendChart rows={data.month?.timeseries.rows ?? null} />
-          </div>
-          {/* As tall as the chart: on wide screens the card fills the row without
-              making it taller, and its user list scrolls inside. */}
-          <div className="relative h-[360px] lg:h-auto">
-            <div className="absolute inset-0">
-              <FreeLimitCard billing={billing} />
+        <main className="wrap flex flex-col gap-4 pb-16 pt-8">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+            <div className="flex min-w-0 flex-col gap-2">
+              <h1 className="h1">Apžvalga</h1>
+              <p className="m-0 text-base leading-6 text-lead">{lead}</p>
+            </div>
+            <div className="controls flex gap-2">
+              <MonthPicker month={month} onChange={changeMonth} />
+              <button
+                type="button"
+                onClick={() => void Promise.all([data.refresh(), loadBlocked()])}
+                disabled={refreshing}
+                aria-busy={refreshing}
+                className="btn btn-primary"
+              >
+                <RefreshIcon spinning={refreshing} />
+                <span className="txt" style={{ minWidth: 68 }}>
+                  {refreshing ? 'Atnaujinama' : 'Atnaujinti'}
+                </span>
+              </button>
             </div>
           </div>
-        </section>
 
-        <section className="mt-6 grid gap-4 lg:grid-cols-2">
-          <UsersTable
-            rows={users.rows}
-            page={users.page}
-            pageSize={USERS_PAGE_SIZE}
-            totalRows={users.total}
-            overallTotal={data.users?.overall_total}
-            languages={users.languages}
-            view={usersView}
-            onViewChange={changeUsersView}
-            blockedIds={blockedIds}
-            onToggleBlock={toggleBlock}
-          />
-          <ServersTable
-            rows={(data.servers?.rows ?? []).map((row) => ({
-              guild_id: row.guild_id,
-              translated_characters: row.characters,
-              successful_events: row.successful,
-              failed_events: row.translations - row.successful
-            }))}
-            page={serversPage}
-            pageSize={10}
-            totalRows={data.servers?.total_rows ?? 0}
-            overallTotal={data.servers?.overall_total}
-            query={serversQuery}
-            onPageChange={setServersPage}
-            onSearch={searchServers}
-          />
-        </section>
+          {data.error && (
+            <div role="alert" className="card !flex-row flex-wrap items-center justify-between !gap-3 !bg-danger/10 text-sm text-danger-fg !shadow-[inset_0_0_0_1px_rgb(255_107_129/40%)]">
+              <span>Nepavyko įkelti duomenų. {data.error}</span>
+              <button type="button" onClick={() => void data.refresh()} className="btn btn-sm btn-danger">
+                Bandyti dar kartą
+              </button>
+            </div>
+          )}
 
-        <section className="mt-6 grid gap-4 lg:grid-cols-2">
-          <RateLimitedTable rows={data.month?.rateLimited.rows ?? []} blockedIds={blockedIds} onToggleBlock={toggleBlock} />
-          <TopRequestersTable rows={data.month?.topRequesters.rows ?? []} blockedIds={blockedIds} onToggleBlock={toggleBlock} />
-        </section>
+          <section className="kpis" aria-label="Pagrindiniai rodikliai">
+            <KpiCard label="Simboliai" value={summary && formatNumber(summary.total_characters)} />
+            <KpiCard label="Vertimai" value={summary && formatNumber(summary.total_translations)} />
+            <KpiCard
+              label="Sėkmingi"
+              value={summary && (summary.total_translations ? formatPercent(summary.success_rate) : '—')}
+              detail={summary && <span className={summary.failed_translations ? 'badge badge-danger' : ''}>{`${formatNumber(summary.failed_translations)} nepavyko`}</span>}
+            />
+            <KpiCard label="Naudotojai" value={summary && formatNumber(summary.unique_users)} detail={summary && countOf(summary.unique_guilds, SERVERS)} />
+            <KpiCard
+              label="Pajamos"
+              value={billing?.available ? formatMoney(billing.revenue_cents, billing.currency) : data.month ? '—' : null}
+              detail={billing?.available ? countOf(billing.packs_sold, PACKS) : null}
+            />
+          </section>
 
-        <section className="mt-6">
+          <section className="row-chart">
+            <TrendChart rows={data.month?.timeseries.rows ?? null} />
+            {/* As tall as the chart: on wide screens the card fills the row without
+                making it taller, and its user list scrolls inside. */}
+            <div className="free-wrap">
+              <FreeLimitCard billing={billing} />
+            </div>
+          </section>
+
+          <section className="row-2">
+            <UsersTable
+              rows={users.rows}
+              page={users.page}
+              pageSize={USERS_PAGE_SIZE}
+              totalRows={users.total}
+              overallTotal={data.users?.overall_total}
+              languages={users.languages}
+              view={usersView}
+              onViewChange={changeUsersView}
+              blockedIds={blockedIds}
+              onToggleBlock={toggleBlock}
+            />
+            <ServersTable
+              rows={(data.servers?.rows ?? []).map((row) => ({
+                guild_id: row.guild_id,
+                translated_characters: row.characters,
+                successful_events: row.successful,
+                failed_events: row.translations - row.successful
+              }))}
+              page={serversPage}
+              pageSize={10}
+              totalRows={data.servers?.total_rows ?? 0}
+              overallTotal={data.servers?.overall_total}
+              query={serversQuery}
+              onPageChange={setServersPage}
+              onSearch={searchServers}
+            />
+          </section>
+
+          <section className="row-2">
+            <RateLimitedTable rows={data.month?.rateLimited.rows ?? []} blockedIds={blockedIds} onToggleBlock={toggleBlock} />
+            <TopRequestersTable rows={data.month?.topRequesters.rows ?? []} blockedIds={blockedIds} onToggleBlock={toggleBlock} />
+          </section>
+
           <BlockedUsersPanel
             rows={blocked}
             total={blockedTotal}
@@ -255,10 +260,10 @@ export function DashboardPage() {
             onBlock={(userId) => setBlock(userId, true)}
             onUnblock={(userId) => toggleBlock(userId, false)}
           />
-        </section>
+        </main>
+        <Toast toast={toast} onClose={closeToast} />
       </div>
-      <Toast toast={toast} onClose={closeToast} />
-    </main>
     </DiscordUsersContext.Provider>
   );
 }
+

@@ -169,12 +169,12 @@ describe('DashboardPage', () => {
     const usersCalls = () => fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/dashboard/users')).length;
     const calls = usersCalls();
 
-    fireEvent.change(screen.getByPlaceholderText('Ieškoti pagal vardą, @naudotoją arba ID'), { target: { value: '@BO' } });
+    fireEvent.change(screen.getByLabelText('Ieškoti pagal vardą, @naudotoją arba ID'), { target: { value: '@BO' } });
     await waitFor(() => expect(screen.queryByText('37 256')).not.toBeInTheDocument());
     expect(screen.getByText('Bob')).toBeInTheDocument();
     expect(screen.queryByText('Ann')).not.toBeInTheDocument();
 
-    fireEvent.change(screen.getByPlaceholderText('Ieškoti pagal vardą, @naudotoją arba ID'), { target: { value: '0003' } });
+    fireEvent.change(screen.getByLabelText('Ieškoti pagal vardą, @naudotoją arba ID'), { target: { value: '0003' } });
     await waitFor(() => expect(screen.getByText(NOBODY)).toBeInTheDocument());
     expect(screen.queryByText('Bob')).not.toBeInTheDocument();
     expect(usersCalls()).toBe(calls);
@@ -228,7 +228,7 @@ describe('DashboardPage', () => {
     const user = userEvent.setup();
     mockApi();
     render(<App />);
-    const show = await screen.findByRole('button', { name: 'Rodyti visus (20) ›' });
+    const show = await screen.findByRole('button', { name: 'Rodyti visus (20)' });
     expect(screen.queryByText('500000000000000015')).not.toBeInTheDocument();
     await user.click(show);
     expect(screen.getByText('500000000000000015')).toBeInTheDocument();
@@ -266,7 +266,7 @@ describe('DashboardPage', () => {
     const usersCard = within(screen.getByRole('heading', { name: /^Naudotojai/ }).closest('section')!);
     expect(await usersCard.findByText('Alice')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByPlaceholderText('Ieškoti pagal vardą, @naudotoją arba ID'), { target: { value: 'alic' } });
+    fireEvent.change(screen.getByLabelText('Ieškoti pagal vardą, @naudotoją arba ID'), { target: { value: 'alic' } });
     await waitFor(() => expect(usersCard.queryByText('Bob')).not.toBeInTheDocument());
     expect(usersCard.getByText('Alice')).toBeInTheDocument();
   });

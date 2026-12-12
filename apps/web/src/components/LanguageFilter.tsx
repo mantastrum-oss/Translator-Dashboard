@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { formatNumber } from '../lib/format';
 import { capitalize, languageCode, languageName } from '../lib/languages';
 import { NO_LANGUAGE, type LanguageCount } from '../types/metrics';
-import { ChevronDownIcon, CloseIcon } from './icons';
+import { CloseIcon, FilterIcon } from './icons';
 
 interface Option {
   code: string;
@@ -80,22 +80,24 @@ export function LanguageFilter({
         }}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        className="inline-flex h-full min-h-[38px] items-center gap-2 rounded-lg border border-ink/20 px-3 text-sm text-ink transition hover:border-ink/40 focus:outline-none focus-visible:border-accent"
+        className="btn w-full"
       >
-        Kalbos
+        <FilterIcon />
+        <span className="txt" style={{ minWidth: 48 }}>
+          Kalbos
+        </span>
         {selected.length > 0 && (
-          <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1 text-xs font-bold text-white" aria-label={`Pasirinkta: ${selected.length}`}>
+          <span className="pill" aria-label={`Pasirinkta: ${selected.length}`}>
             {selected.length}
           </span>
         )}
-        <ChevronDownIcon />
       </button>
       {open && (
         <div
           id={panelId}
           role="dialog"
           aria-label="Filtruoti pagal kalbą"
-          className="absolute right-0 top-full z-20 mt-2 w-72 rounded-xl border border-ink/10 bg-white p-2 shadow-panel"
+          className="menu-pop absolute right-0 top-full z-20 mt-2 w-72 max-w-[calc(100vw-32px)] p-2"
         >
           <input
             ref={findRef}
@@ -104,31 +106,31 @@ export function LanguageFilter({
             onChange={(event) => setFind(event.target.value)}
             placeholder="Ieškoti kalbos"
             aria-label="Ieškoti kalbos"
-            className="w-full rounded-lg border border-ink/20 bg-transparent px-3 py-2 text-sm placeholder:text-ink/60 focus:border-accent focus:outline-none"
+            className="input input-plain"
           />
           <ul className="mt-1 max-h-72 overflow-y-auto">
             {shown.map((option) => (
               <li key={option.code}>
-                <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-ink/5">
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm text-strong hover:bg-fg/5 sm:min-h-9">
                   <input
                     type="checkbox"
                     checked={selected.includes(option.code)}
                     onChange={() => toggle(option.code)}
-                    className="h-4 w-4 accent-accent"
+                    className="size-4 accent-primary"
                   />
-                  <span className="rounded bg-ink/5 px-1.5 py-0.5 font-mono text-xs text-ink/80">{languageCode(option.code)}</span>
+                  <span className="badge font-mono">{languageCode(option.code)}</span>
                   <span className="min-w-0 flex-1 truncate">{capitalize(option.name)}</span>
-                  <span className="tabular-nums text-ink/70">{formatNumber(option.count)}</span>
+                  <span className="tabular-nums text-muted">{formatNumber(option.count)}</span>
                 </label>
               </li>
             ))}
-            {shown.length === 0 && <li className="px-2 py-3 text-sm text-ink/70">Nė viena kalba neatitinka „{find.trim()}“.</li>}
+            {shown.length === 0 && <li className="px-2 py-3 text-sm text-muted">Nė viena kalba neatitinka „{find.trim()}“.</li>}
           </ul>
-          <div className="mt-1 flex items-center justify-between border-t border-ink/10 pt-2">
-            <button type="button" onClick={() => onChange([])} disabled={selected.length === 0} className="rounded-md px-3 py-1.5 text-sm text-ink/70 transition hover:text-ink disabled:text-ink/40">
+          <div className="mt-1 flex items-center justify-between pt-2 shadow-[inset_0_1px_0_rgb(238_235_255/10%)]">
+            <button type="button" onClick={() => onChange([])} disabled={selected.length === 0} className="btn btn-sm btn-ghost">
               Išvalyti
             </button>
-            <button type="button" onClick={() => setOpen(false)} className="rounded-md border border-ink/20 px-3 py-1.5 text-sm text-ink transition hover:border-ink/40">
+            <button type="button" onClick={() => setOpen(false)} className="btn btn-sm">
               Baigti
             </button>
           </div>
@@ -142,21 +144,21 @@ export function LanguageFilter({
 export function LanguageChips({ selected, onChange }: { selected: string[]; onChange: (langs: string[]) => void }) {
   if (selected.length === 0) return null;
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-2">
       {selected.map((code) => (
-        <span key={code} className="inline-flex items-center gap-1 rounded-full bg-accent py-1 pl-3 pr-1 text-xs font-semibold text-white">
+        <span key={code} className="badge badge-accent !py-0 !pr-0">
           {capitalize(languageName(code))}
           <button
             type="button"
             onClick={() => onChange(selected.filter((item) => item !== code))}
             aria-label={`Pašalinti kalbos filtrą: ${languageName(code)}`}
-            className="inline-flex h-5 w-5 items-center justify-center rounded-full transition hover:bg-white/20"
+            className="inline-flex size-6 items-center justify-center rounded-full border-0 bg-transparent p-0 text-inherit transition hover:bg-white/10"
           >
-            <CloseIcon />
+            <CloseIcon size={16} />
           </button>
         </span>
       ))}
-      <button type="button" onClick={() => onChange([])} className="px-2 py-1 text-xs font-medium text-ink/70 transition hover:text-ink">
+      <button type="button" onClick={() => onChange([])} className="btn btn-sm btn-ghost">
         Išvalyti kalbas
       </button>
     </div>
