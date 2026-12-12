@@ -4,20 +4,20 @@ import { formatNumber } from '../lib/format';
 import { languageName } from '../lib/languages';
 import { IdCell, UserCell } from './IdCell';
 import { LanguageChips, LanguageFilter } from './LanguageFilter';
-import { Pager, Panel, SortHeader, Table, td, tdNum, th, thNum } from './Panel';
+import { Pager, Panel, SortedHead, SortHeader, Table } from './Panel';
 import { RowMenu } from './RowMenu';
 import { SearchInput } from './SearchInput';
 
 /** A language code; clicking it filters the table to that language. */
 function LanguageBadge({ code, onFilter }: { code?: string | null; onFilter: () => void }) {
-  if (!code) return <span className="text-ink/40" title="Kalba nepasirinkta">—</span>;
+  if (!code) return <span className="text-dim" title="Kalba nepasirinkta">—</span>;
   return (
     <button
       type="button"
       onClick={onFilter}
       title={`Rodyti tik naudotojus, kurių kalba – ${languageName(code)}`}
       aria-label={`Rodyti tik naudotojus, kurių kalba – ${languageName(code)}`}
-      className="rounded bg-ink/5 px-1.5 py-0.5 font-mono text-xs uppercase text-ink/80 transition hover:bg-accent/15 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+      className="badge cursor-pointer border-0 bg-transparent font-mono uppercase transition hover:bg-accent/15 hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
       {code}
     </button>
@@ -70,18 +70,20 @@ export function UsersTable({
 
   return (
     <Panel title="Naudotojai" count={totalRows} total={overallTotal} totalLabel="naudotojų iš viso">
-      <div className="mb-3 flex flex-wrap items-stretch gap-2">
+      <div className="flex flex-wrap items-stretch gap-2">
         <SearchInput
           label="Ieškoti pagal vardą, @naudotoją arba ID"
+          placeholder="Vardas, @naudotojas arba ID"
           value={view.query}
           onSearch={(query) => onViewChange({ query })}
           delay={150}
-          className="min-w-[220px] flex-1"
+          className="min-w-0 flex-[1_1_240px]"
         />
         <LanguageFilter languages={languages} selected={view.langs} onChange={setLangs} />
       </div>
       <LanguageChips selected={view.langs} onChange={setLangs} />
       <Table
+        className="t-52"
         empty={
           rows.length === 0
             ? filtered
@@ -91,28 +93,34 @@ export function UsersTable({
         }
         head={
           <>
-            <SortHeader label="Naudotojas" column="user" sort={view.sort} dir={view.dir} onSort={sortBy} />
-            <SortHeader label="Kalba" column="lang" sort={view.sort} dir={view.dir} onSort={sortBy} className="py-2 pl-4 font-medium" />
-            <SortHeader label="Simb." column="chars" sort={view.sort} dir={view.dir} onSort={sortBy} className={thNum} />
-            <SortHeader label="Nepavykę" column="failed" sort={view.sort} dir={view.dir} onSort={sortBy} className={thNum} />
-            <th className="w-10" aria-label="Veiksmai" />
+            <SortHeader label="Naudotojas" column="user" sort={view.sort} dir={view.dir} onSort={sortBy} minWidth={80} />
+            <SortHeader label="Kalba" column="lang" sort={view.sort} dir={view.dir} onSort={sortBy} className="opt cw-lang" minWidth={40} />
+            <SortHeader label="Simb." column="chars" sort={view.sort} dir={view.dir} onSort={sortBy} className="r cw-chars" />
+            <SortHeader label="Nepavykę" column="failed" sort={view.sort} dir={view.dir} onSort={sortBy} className="r opt cw-fail" />
+            <th className="cw-act">
+              <span className="sr-only">Veiksmai</span>
+            </th>
           </>
         }
       >
         {rows.map((row) => (
-          <tr key={row.user_id} className="border-b border-ink/5">
-            <td className={td}>
-              <UserCell id={row.user_id} blocked={blockedIds.has(row.user_id)} />
+          <tr key={row.user_id}>
+            <td>
+              <UserCell
+                id={row.user_id}
+                blocked={blockedIds.has(row.user_id)}
+                extra={`${row.language ? row.language.toUpperCase() : 'Be kalbos'} · ${formatNumber(row.failed_events)} nepavyko`}
+              />
             </td>
-            <td className="py-1.5 pl-4">
+            <td className="opt">
               <LanguageBadge
                 code={row.language}
                 onFilter={() => row.language && !view.langs.includes(row.language) && setLangs([...view.langs, row.language])}
               />
             </td>
-            <td className={tdNum}>{formatNumber(row.translated_characters)}</td>
-            <td className={tdNum}>{formatNumber(row.failed_events)}</td>
-            <td className="py-1.5 text-right">
+            <td className="r">{formatNumber(row.translated_characters)}</td>
+            <td className="r opt">{formatNumber(row.failed_events)}</td>
+            <td className="r">
               <RowMenu userId={row.user_id} blocked={blockedIds.has(row.user_id)} onToggleBlock={onToggleBlock} />
             </td>
           </tr>
@@ -126,26 +134,27 @@ export function UsersTable({
 export function ServersTable({ rows, page, pageSize, totalRows, overallTotal, query, onPageChange, onSearch }: Paged<ServerRow>) {
   return (
     <Panel title="Serveriai" count={totalRows} total={overallTotal} totalLabel="serverių iš viso">
-      <SearchInput label="Ieškoti tarp visų serverių ID" value={query} onSearch={onSearch} numeric />
+      <SearchInput label="Ieškoti tarp visų serverių ID" placeholder="Serverio ID" value={query} onSearch={onSearch} numeric />
       <Table
+        className="t-52"
         empty={rows.length === 0 ? (query ? `Nė viename serverio ID nėra „${query}“.` : 'Šį mėnesį serverių nebuvo.') : undefined}
         head={
           <>
-            <th className={th}>Serverio ID</th>
-            <th className={thNum} aria-sort="descending">
-              Simb. ↓
+            <th scope="col">Serverio ID</th>
+            <SortedHead label="Simb." className="cw-chars" />
+            <th scope="col" className="r opt cw-srv-fail">
+              Nepavykę
             </th>
-            <th className={thNum}>Nepavykę</th>
           </>
         }
       >
         {rows.map((row) => (
-          <tr key={row.guild_id} className="border-b border-ink/5">
-            <td className={td}>
-              <IdCell id={row.guild_id} />
+          <tr key={row.guild_id}>
+            <td>
+              <IdCell id={row.guild_id} extra={`${formatNumber(row.failed_events)} nepavyko`} />
             </td>
-            <td className={tdNum}>{formatNumber(row.translated_characters)}</td>
-            <td className={tdNum}>{formatNumber(row.failed_events)}</td>
+            <td className="r">{formatNumber(row.translated_characters)}</td>
+            <td className="r opt">{formatNumber(row.failed_events)}</td>
           </tr>
         ))}
       </Table>

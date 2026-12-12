@@ -2,30 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Montez Productions brand, dark only (MontezProductions/DESIGN.md).
+ * 60-30-10: 60% page background, 30% card surfaces, lines and lavender text,
+ * 10% accent: the gradient primary button, the active tile, chart line, live status.
+ * 4px grid: every size and gap is a multiple of 4. Lines are inset box-shadows,
+ * so rows and bars keep their height on the grid (a border would add 1px).
+ */
 :root {
-  --color-ink: 18 38 58;
-  --color-surf: 242 245 249;
-  --color-coral: 184 62 62;
-  color: #12263a;
-  color-scheme: light;
-}
-
-.dark {
-  --color-ink: 226 232 240;
-  --color-surf: 15 23 42;
-  --color-coral: 240 128 128;
   color-scheme: dark;
-}
-
-.dark .bg-white {
-  background-color: rgb(30 41 59);
-}
-
-/* form controls don't inherit text color automatically */
-input,
-select,
-textarea {
-  color: rgb(var(--color-ink));
+  background: #03031a;
+  color: #eeebff;
 }
 
 * {
@@ -34,4 +21,523 @@ textarea {
 
 body {
   margin: 0;
+  background: #03031a;
+  color: #eeebff;
+  font-family: Geist, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+input,
+select,
+textarea,
+button {
+  color: inherit;
+}
+
+@layer components {
+  .wrap {
+    max-width: 1352px; /* 1304px content: 5 × 248 KPI cards, 2 × 644 halves, 908 + 380 chart row */
+    margin: 0 auto;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  .card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 16px;
+    border-radius: 16px;
+    background: rgb(8 9 34 / 60%);
+    padding: 20px;
+    box-shadow: inset 0 0 0 1px rgb(238 235 255 / 10%);
+  }
+
+  /* Buttons: 36px (44px on phones); icons as tall as the text's line-height. */
+  .btn {
+    display: inline-flex;
+    height: 36px;
+    flex: none;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    white-space: nowrap;
+    border: 0;
+    border-radius: 10px;
+    background: rgb(5 6 26 / 45%);
+    padding: 0 16px;
+    font: inherit;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    color: #eeebff;
+    box-shadow: inset 0 0 0 1px rgb(238 235 255 / 28%);
+  }
+  .btn:hover {
+    background: rgb(238 235 255 / 8%);
+  }
+  .btn:focus-visible {
+    outline: 2px solid #8b5cf6;
+    outline-offset: 2px;
+  }
+  .btn:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+  .btn svg {
+    flex: none;
+  }
+  .btn-primary,
+  .btn-primary:hover {
+    background: linear-gradient(5deg, #3a47fb 0%, #6234fc 50%, #7b3ef9 100%);
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 14%), 0 10px 30px -6px rgb(98 52 252 / 70%);
+  }
+  .btn-primary:hover {
+    filter: brightness(1.1);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: #b4b8d6;
+    box-shadow: none;
+  }
+  .btn-danger {
+    color: #ff9aa8;
+    box-shadow: inset 0 0 0 1px rgb(255 107 129 / 50%);
+  }
+  .btn-sm {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .btn-sm svg {
+    width: 16px;
+    height: 16px;
+  }
+  .btn-icon {
+    width: 32px;
+    padding: 0;
+  }
+  .btn-pg {
+    min-width: 32px;
+  }
+  /* Button labels get a width on the 4px grid, so the icons next to them sit on whole pixels. */
+  .txt {
+    display: inline-block;
+    text-align: center;
+  }
+
+  .input {
+    width: 100%;
+    height: 36px;
+    border: 0;
+    border-radius: 10px;
+    background: rgb(5 6 26 / 45%);
+    padding: 0 12px 0 40px;
+    font: inherit;
+    font-size: 14px;
+    color: #eeebff;
+    box-shadow: inset 0 0 0 1px rgb(238 235 255 / 18%);
+  }
+  .input::placeholder {
+    color: #9aa0c3;
+  }
+  .input:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 1px #7570ff;
+  }
+  .input-plain {
+    padding-left: 12px;
+  }
+
+  /* Spec-sheet label: mono, upper case. */
+  .label {
+    font-family: 'Geist Mono', ui-monospace, monospace;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #9aa0c3;
+  }
+  .mono {
+    font-family: 'Geist Mono', ui-monospace, monospace;
+    font-size: 12px;
+    line-height: 16px;
+    color: #9aa0c3;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: #d9d7ee;
+    box-shadow: inset 0 0 0 1px rgb(238 235 255 / 18%);
+  }
+  .badge-danger {
+    background: rgb(255 107 129 / 12%);
+    color: #ff9aa8;
+    box-shadow: none;
+  }
+  .badge-accent {
+    background: rgb(169 139 250 / 16%);
+    color: #c9b6ff;
+    box-shadow: none;
+  }
+  .pill {
+    display: inline-flex;
+    width: 20px;
+    height: 20px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: #7570ff;
+    font-size: 12px;
+    line-height: 16px;
+    color: #fff;
+  }
+  .avatar {
+    display: inline-flex;
+    width: 28px;
+    height: 28px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: rgb(169 139 250 / 16%);
+    object-fit: cover;
+  }
+
+  .h1 {
+    margin: 0;
+    font-family: 'Funnel Display', Geist, sans-serif;
+    font-size: 44px;
+    line-height: 48px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  .h2 {
+    margin: 0;
+    font-family: 'Funnel Display', Geist, sans-serif;
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 600;
+    color: #eeebff;
+  }
+  .num {
+    font-family: 'Funnel Display', Geist, sans-serif;
+    font-size: 32px;
+    line-height: 40px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: #eeebff;
+  }
+
+  /* Tables: fixed layout, numeric columns a set width on the 4px grid, the first takes the rest. */
+  .t {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .t th {
+    height: 40px;
+    padding: 0 8px;
+    text-align: left;
+    white-space: nowrap;
+    font-family: 'Geist Mono', ui-monospace, monospace;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #9aa0c3;
+    box-shadow: inset 0 -1px 0 rgb(238 235 255 / 10%);
+  }
+  .t td {
+    padding: 8px;
+    white-space: nowrap;
+    vertical-align: middle;
+    color: #d9d7ee;
+    font-variant-numeric: tabular-nums;
+    box-shadow: inset 0 -1px 0 rgb(238 235 255 / 10%);
+  }
+  .t td:first-child {
+    white-space: normal;
+  }
+  .t tbody tr:last-child td {
+    box-shadow: none;
+  }
+  .t tbody tr:hover td {
+    background: rgb(238 235 255 / 4%);
+  }
+  .t th:first-child,
+  .t td:first-child {
+    padding-left: 0;
+  }
+  .t th:last-child,
+  .t td:last-child {
+    padding-right: 0;
+  }
+  .t .r {
+    text-align: right;
+  }
+  .t td > .badge {
+    display: flex;
+    width: fit-content;
+  }
+  .t-52 td {
+    height: 52px; /* border-box: 36px content + 16px padding */
+  }
+  .th-i {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    vertical-align: top;
+  }
+  .th-i svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  .th-i .txt {
+    text-align: left;
+  }
+  .sort-btn {
+    cursor: pointer;
+    border: 0;
+    background: none;
+    padding: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+  }
+  .sort-btn:hover,
+  .sort-btn[data-active='true'] {
+    color: #eeebff;
+  }
+
+  /* Column widths (phones override them below). */
+  .cw-lang { width: 80px; }
+  .cw-chars { width: 80px; }
+  .cw-fail { width: 112px; }
+  .cw-act { width: 52px; }
+  .cw-srv-fail { width: 88px; }
+  .cw-hits { width: 104px; }
+  .cw-hit-chars { width: 72px; }
+  .cw-last { width: 144px; }
+  .cw-req { width: 112px; }
+  .cw-ok { width: 96px; }
+  .cw-blocked { width: 144px; }
+  .cw-unblock { width: 104px; }
+  .w-user { min-width: 80px; }
+  .w-lang { min-width: 40px; }
+  .w-100 { min-width: 100px; }
+
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .row-chart {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 16px;
+  }
+  .row-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  /* The Free limit card is as tall as the chart beside it; its list scrolls inside. */
+  .free-wrap {
+    position: relative;
+  }
+  .free-wrap > .card {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* The real month input sits under the button's bottom-left corner, so the
+     browser's picker opens there. */
+  .month-input {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+    border: 0;
+    padding: 0;
+  }
+
+  .sm-only {
+    display: none;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 1100px) {
+  .kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1024px) {
+  .row-chart,
+  .row-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .free-wrap > .card {
+    position: static;
+    max-height: 480px;
+  }
+}
+
+/* Phones: one column, 44px touch targets, secondary table columns move under the name. */
+@media (max-width: 640px) {
+  .wrap {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .card {
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .h1 {
+    font-size: 32px;
+    line-height: 40px;
+  }
+  .num {
+    font-size: 24px;
+    line-height: 32px;
+  }
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .kpis > :last-child {
+    grid-column: span 2;
+  }
+  .btn {
+    height: 44px;
+  }
+  .btn-sm {
+    height: 44px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .btn-sm svg {
+    width: 20px;
+    height: 20px;
+  }
+  .btn-icon,
+  .btn-pg,
+  .btn-square {
+    width: 44px;
+    padding: 0;
+  }
+  .input {
+    height: 44px;
+    font-size: 16px; /* no zoom on iOS */
+  }
+  .lg-only {
+    display: none !important;
+  }
+  .sm-only {
+    display: inline-block;
+  }
+  .t .opt,
+  .t .avatar {
+    display: none; /* the full Discord ID matters more than the avatar here */
+  }
+  .t th {
+    height: 44px;
+    letter-spacing: 0.02em;
+  }
+  /* The whole header cell is the sort button: a 44px target. */
+  .sort-btn {
+    display: inline-flex;
+    height: 44px;
+    align-items: center;
+  }
+  .controls {
+    display: grid !important;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* First column snapped to the 4px grid, so the centred icons land on whole pixels. */
+    grid-template-columns: round(down, calc((100% - 8px) / 2), 4px) minmax(0, 1fr);
+  }
+  .cw-chars { width: 76px; }
+  .cw-hits { width: 96px; }
+  .cw-req { width: 104px; }
+  .cw-hit-chars { width: 64px; }
+  .w-user { min-width: 76px; }
+  .w-100 { min-width: 116px; }
+}
+
+/* Menus, the language dialog and the toast: a raised, opaque surface. */
+.menu-pop {
+  border-radius: 12px;
+  background: #0b0c2a;
+  box-shadow: inset 0 0 0 1px rgb(238 235 255 / 18%), 0 16px 40px -8px rgb(0 0 0 / 60%);
+}
+
+/* Free limit tiles: the picked one in the primary colour. */
+.tile {
+  display: flex;
+  min-width: 0;
+  cursor: pointer;
+  flex-direction: column;
+  gap: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(5 6 26 / 45%);
+  padding: 12px;
+  text-align: left;
+  font: inherit;
+  color: #eeebff;
+  box-shadow: inset 0 0 0 1px rgb(238 235 255 / 10%);
+}
+.tile:hover {
+  background: rgb(238 235 255 / 6%);
+}
+.tile:focus-visible {
+  outline: 2px solid #8b5cf6;
+  outline-offset: 2px;
+}
+.tile .tile-label {
+  color: #9aa0c3;
+}
+.tile[aria-pressed='true'] {
+  background: rgb(117 112 255 / 14%);
+  box-shadow: inset 0 0 0 1px #7570ff;
+}
+.tile[aria-pressed='true'] .tile-label {
+  color: #d9d7ee;
+}
+
+/* Login: the page background with a soft violet glow behind the card. */
+.login-bg {
+  background:
+    radial-gradient(600px 400px at 50% 40%, rgb(98 52 252 / 18%), transparent 70%),
+    #03031a;
 }

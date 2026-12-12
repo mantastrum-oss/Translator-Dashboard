@@ -17,7 +17,7 @@ export function Toast({ toast, onClose }: { toast: ToastMessage | null; onClose:
   return (
     <div role="status" aria-live="polite" className="pointer-events-none fixed bottom-4 right-4 z-50 flex max-w-[calc(100vw-2rem)] justify-end">
       {toast && (
-        <div className="pointer-events-auto flex items-center gap-4 rounded-lg bg-ink px-4 py-3 text-sm text-surf shadow-panel">
+        <div className="menu-pop pointer-events-auto flex items-center gap-4 px-4 py-3 text-sm text-fg">
           <span>{toast.text}</span>
           {toast.undo && (
             <button
@@ -26,7 +26,7 @@ export function Toast({ toast, onClose }: { toast: ToastMessage | null; onClose:
                 toast.undo?.();
                 onClose();
               }}
-              className="font-semibold underline-offset-2 hover:underline"
+              className="btn btn-sm"
             >
               Atšaukti
             </button>

@@ -1,19 +1,56 @@
-interface MonthPickerProps {
-  month: string;
-  onChange: (value: string) => void;
+import { useRef } from 'react';
+
+import { CalendarIcon, ChevronDownIcon } from './icons';
+
+const MONTHS = ['sausis', 'vasaris', 'kovas', 'balandis', 'gegužė', 'birželis', 'liepa', 'rugpjūtis', 'rugsėjis', 'spalis', 'lapkritis', 'gruodis'];
+
+/** "2026 m. gruodis". */
+export function monthTitle(month: string): string {
+  const [year, number] = month.split('-');
+  return `${year} m. ${MONTHS[Number(number) - 1] ?? ''}`;
 }
 
-export function MonthPicker({ month, onChange }: MonthPickerProps) {
+/**
+ * A button reading "2026 m. gruodis" ("2026-12" on phones) over the browser's
+ * own month input, which it opens; the input stays for keyboards and tests.
+ */
+export function MonthPicker({ month, onChange }: { month: string; onChange: (value: string) => void }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  function open() {
+    const input = inputRef.current;
+    if (!input) return;
+    try {
+      input.showPicker();
+    } catch {
+      input.focus();
+    }
+  }
+
   return (
-    <label className="flex items-center gap-2 text-sm text-ink/70" htmlFor="month-picker">
-      <span className="sr-only">Mėnuo</span>
+    <span className="relative inline-flex">
+      <button type="button" className="btn w-full" onClick={open} aria-label={`Mėnuo: ${monthTitle(month)}`}>
+        <CalendarIcon />
+        <span className="txt lg-only" style={{ minWidth: 112 }}>
+          {monthTitle(month)}
+        </span>
+        <span className="txt sm-only" style={{ minWidth: 60 }}>
+          {month}
+        </span>
+        <ChevronDownIcon />
+      </button>
+      <label htmlFor="month-picker" className="sr-only">
+        Mėnuo
+      </label>
       <input
+        ref={inputRef}
         id="month-picker"
         type="month"
         value={month}
-        onChange={(e) => onChange(e.target.value)}
-        className="rounded-lg border border-ink/20 bg-transparent px-3 py-2 text-ink focus:border-accent focus:outline-none"
+        onChange={(event) => event.target.value && onChange(event.target.value)}
+        tabIndex={-1}
+        className="month-input"
       />
-    </label>
+    </span>
   );
 }

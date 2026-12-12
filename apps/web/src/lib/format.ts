@@ -71,3 +71,10 @@ export function currentMonthUTC(): string {
   const m = String(now.getUTCMonth() + 1).padStart(2, '0');
   return `${y}-${m}`;
 }
+
+const MONTHS_GENITIVE = ['sausio', 'vasario', 'kovo', 'balandžio', 'gegužės', 'birželio', 'liepos', 'rugpjūčio', 'rugsėjo', 'spalio', 'lapkričio', 'gruodžio'];
+
+/** "gruodžio" for "2026-12" (or "2026-12-05"): "gruodžio mėnesio", "gruodžio 1–12 d.". */
+export function monthGenitive(date: string): string {
+  return MONTHS_GENITIVE[Number(date.slice(5, 7)) - 1] ?? '';
+}

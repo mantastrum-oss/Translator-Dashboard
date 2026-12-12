@@ -70,7 +70,7 @@ export function RowMenu({
     }
   }
 
-  const itemClass = 'block w-full px-3 py-2 text-left text-sm transition hover:bg-ink/5 focus:bg-ink/5 focus:outline-none';
+  const itemClass = 'block h-11 w-full border-0 bg-transparent px-3 text-left text-sm text-strong transition hover:bg-fg/5 focus:bg-fg/5 focus:outline-none sm:h-9';
 
   return (
     <>
@@ -81,7 +81,7 @@ export function RowMenu({
         aria-label={`Veiksmai: ${userId}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-ink/70 transition hover:bg-ink/5 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+        className="btn btn-ghost btn-sm btn-icon"
       >
         <MoreIcon />
       </button>
@@ -91,12 +91,12 @@ export function RowMenu({
           role="menu"
           aria-label={`Veiksmai: ${userId}`}
           style={{ position: 'fixed', top: position.top, left: position.left, width: MENU_WIDTH }}
-          className="z-50 overflow-hidden rounded-lg border border-ink/10 bg-white py-1 shadow-panel"
+          className="menu-pop z-50 overflow-hidden py-1"
         >
           <button type="button" role="menuitem" onClick={() => void copy()} className={itemClass}>
             Kopijuoti ID
           </button>
-          <div className="my-1 border-t border-ink/10" role="separator" />
+          <div className="my-1 h-px bg-fg/10" role="separator" />
           <button
             type="button"
             role="menuitem"
@@ -104,7 +104,7 @@ export function RowMenu({
               setPosition(null);
               onToggleBlock(userId, !blocked);
             }}
-            className={`${itemClass} ${blocked ? '' : 'text-coral'}`}
+            className={`${itemClass} ${blocked ? '' : '!text-danger-fg'}`}
           >
             {blocked ? 'Atblokuoti naudotoją' : 'Blokuoti naudotoją'}
           </button>

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { RateLimitAbuserRow, TopAbuserRow } from '../types/metrics';
 import { formatNumber, formatPercent, formatUtcShort } from '../lib/format';
 import { UserCell } from './IdCell';
-import { Panel, ShowAllButton, Table, td, tdNum, th, thNum } from './Panel';
+import { Panel, ShowAllButton, SortedHead, Table } from './Panel';
 import { RowMenu } from './RowMenu';
 
 const TOP = 10;
@@ -21,28 +21,33 @@ export function RateLimitedTable({ rows, blockedIds, onToggleBlock }: Moderation
   return (
     <Panel title="Pasiekę užklausų ribą">
       <Table
+        className="t-52"
         empty={rows.length === 0 ? 'Šį mėnesį niekas nepasiekė užklausų ribos.' : undefined}
         head={
           <>
-            <th className={th}>Naudotojas</th>
-            <th className={thNum} aria-sort="descending">
-              Bandymai ↓
+            <th scope="col">Naudotojas</th>
+            <SortedHead label="Bandymai" className="cw-hits" />
+            <th scope="col" className="r opt cw-hit-chars">
+              Simb.
             </th>
-            <th className={thNum}>Simb.</th>
-            <th className={thNum}>Paskutinis (UTC)</th>
-            <th className="w-10" aria-label="Veiksmai" />
+            <th scope="col" className="r opt cw-last">
+              Paskutinis (UTC)
+            </th>
+            <th className="cw-act">
+              <span className="sr-only">Veiksmai</span>
+            </th>
           </>
         }
       >
         {shown.map((row) => (
-          <tr key={row.user_id} className="border-b border-ink/5">
-            <td className={td}>
-              <UserCell id={row.user_id} blocked={blockedIds.has(row.user_id)} />
+          <tr key={row.user_id}>
+            <td>
+              <UserCell id={row.user_id} blocked={blockedIds.has(row.user_id)} extra={`${formatUtcShort(row.last_blocked_at)} UTC`} />
             </td>
-            <td className={tdNum}>{formatNumber(row.blocked_attempts)}</td>
-            <td className={tdNum}>{formatNumber(row.attempted_characters)}</td>
-            <td className={`${tdNum} whitespace-nowrap`}>{formatUtcShort(row.last_blocked_at)}</td>
-            <td className="py-1.5 text-right">
+            <td className="r">{formatNumber(row.blocked_attempts)}</td>
+            <td className="r opt">{formatNumber(row.attempted_characters)}</td>
+            <td className="r opt">{formatUtcShort(row.last_blocked_at)}</td>
+            <td className="r">
               <RowMenu userId={row.user_id} blocked={blockedIds.has(row.user_id)} onToggleBlock={onToggleBlock} />
             </td>
           </tr>
@@ -59,26 +64,29 @@ export function TopRequestersTable({ rows, blockedIds, onToggleBlock }: Moderati
   return (
     <Panel title="Daugiausia užklausų">
       <Table
+        className="t-52"
         empty={rows.length === 0 ? 'Šį mėnesį užklausų nebuvo.' : undefined}
         head={
           <>
-            <th className={th}>Naudotojas</th>
-            <th className={thNum} aria-sort="descending">
-              Užklausos ↓
+            <th scope="col">Naudotojas</th>
+            <SortedHead label="Užklausos" className="cw-req" />
+            <th scope="col" className="r opt cw-ok">
+              Sėkmingos
             </th>
-            <th className={thNum}>Sėkmingos</th>
-            <th className="w-10" aria-label="Veiksmai" />
+            <th className="cw-act">
+              <span className="sr-only">Veiksmai</span>
+            </th>
           </>
         }
       >
         {shown.map((row) => (
-          <tr key={row.user_id} className="border-b border-ink/5">
-            <td className={td}>
-              <UserCell id={row.user_id} blocked={blockedIds.has(row.user_id)} />
+          <tr key={row.user_id}>
+            <td>
+              <UserCell id={row.user_id} blocked={blockedIds.has(row.user_id)} extra={`${formatPercent(row.success_rate)} sėkmingų`} />
             </td>
-            <td className={tdNum}>{formatNumber(row.request_count)}</td>
-            <td className={tdNum}>{formatPercent(row.success_rate)}</td>
-            <td className="py-1.5 text-right">
+            <td className="r">{formatNumber(row.request_count)}</td>
+            <td className="r opt">{formatPercent(row.success_rate)}</td>
+            <td className="r">
               <RowMenu userId={row.user_id} blocked={blockedIds.has(row.user_id)} onToggleBlock={onToggleBlock} />
             </td>
           </tr>

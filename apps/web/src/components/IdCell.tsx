@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { useDiscordUser } from '../hooks/useDiscordUsers';
 import { CheckIcon, CopyIcon } from './icons';
@@ -22,7 +22,7 @@ function CopyButton({ id }: { id: string }) {
       onClick={() => void copy()}
       aria-label={copied ? `Nukopijuota: ${id}` : `Kopijuoti ${id}`}
       title={copied ? 'Nukopijuota' : 'Kopijuoti ID'}
-      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink/60 transition hover:bg-ink/5 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+      className="btn btn-ghost btn-sm btn-icon"
     >
       {copied ? <CheckIcon /> : <CopyIcon />}
     </button>
@@ -30,16 +30,24 @@ function CopyButton({ id }: { id: string }) {
 }
 
 function BlockedBadge() {
-  return <span className="rounded-full bg-coral/15 px-2 py-0.5 text-xs font-semibold text-coral">Užblokuotas</span>;
+  return <span className="badge badge-danger">Užblokuotas</span>;
 }
 
-/** A Discord ID with a copy button (servers, or users not looked up). */
-export function IdCell({ id, blocked = false }: { id: string; blocked?: boolean }) {
+/**
+ * A server ID with a copy button. The ID's box is rounded up to the 4px grid
+ * (digits are 1ch wide in the mono font), so the button never lands on half a pixel.
+ * `extra` is a line shown on phones, under the ID.
+ */
+export function IdCell({ id, extra }: { id: string; extra?: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap">
-      <span className="font-mono text-xs">{id}</span>
-      <CopyButton id={id} />
-      {blocked && <BlockedBadge />}
+    <span className="flex min-w-0 flex-col">
+      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+        <span className="mono text-strong" style={{ display: 'inline-block', width: `round(up, ${id.length}ch, 4px)` }}>
+          {id}
+        </span>
+        <CopyButton id={id} />
+      </span>
+      {extra && <span className="sm-only mono">{extra}</span>}
     </span>
   );
 }
@@ -47,25 +55,35 @@ export function IdCell({ id, blocked = false }: { id: string; blocked?: boolean 
 /**
  * A user: avatar and display name with the ID under it, once the name has
  * been looked up from Discord; until then (or without one), the ID alone.
+ * Copying the ID is in the row's menu. `extra` is a line shown on phones,
+ * where the table's secondary columns are hidden.
  */
-export function UserCell({ id, blocked = false }: { id: string; blocked?: boolean }) {
+export function UserCell({ id, blocked = false, extra }: { id: string; blocked?: boolean; extra?: ReactNode }) {
   const user = useDiscordUser(id);
-  if (!user) return <IdCell id={id} blocked={blocked} />;
+  const phoneLine = extra ? <span className="sm-only mono">{extra}</span> : null;
 
+  const badge = blocked ? <BlockedBadge /> : null;
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <img src={user.avatar_url} alt="" width={28} height={28} loading="lazy" referrerPolicy="no-referrer" className="h-7 w-7 shrink-0 rounded-full bg-ink/10" />
-      <span className="flex min-w-0 flex-col leading-tight">
-        <span className="flex items-center gap-2">
-          <span className="truncate font-medium" title={user.username === user.display_name ? user.username : `${user.display_name} (@${user.username})`}>
-            {user.display_name}
+      {user ? (
+        <img src={user.avatar_url} alt="" width={28} height={28} loading="lazy" referrerPolicy="no-referrer" className="avatar" />
+      ) : (
+        <span className="avatar" aria-hidden="true" />
+      )}
+      <span className="flex min-w-0 flex-col">
+        {user && (
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="truncate font-medium text-fg" title={user.username === user.display_name ? user.username : `${user.display_name} (@${user.username})`}>
+              {user.display_name}
+            </span>
+            {badge}
           </span>
-          {blocked && <BlockedBadge />}
+        )}
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="mono font-mono truncate">{id}</span>
+          {!user && badge}
         </span>
-        <span className="inline-flex items-center whitespace-nowrap">
-          <span className="font-mono text-xs text-ink/70">{id}</span>
-          <CopyButton id={id} />
-        </span>
+        {phoneLine}
       </span>
     </span>
   );

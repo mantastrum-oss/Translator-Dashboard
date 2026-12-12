@@ -9,9 +9,12 @@ export function SearchInput({
   onSearch,
   numeric = false,
   delay = 300,
-  className = 'mb-3'
+  placeholder,
+  className = ''
 }: {
   label: string;
+  /** Shorter text in the box; the label stays for screen readers. */
+  placeholder?: string;
   value: string;
   onSearch: (value: string) => void;
   /** Number keyboard on phones (for ID-only searches). */
@@ -30,7 +33,7 @@ export function SearchInput({
   return (
     <label className={`relative block ${className}`}>
       <span className="sr-only">{label}</span>
-      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink/60">
+      <span className="pointer-events-none absolute left-3 top-1/2 -mt-2.5 flex text-muted">
         <SearchIcon />
       </span>
       <input
@@ -38,8 +41,8 @@ export function SearchInput({
         inputMode={numeric ? 'numeric' : undefined}
         value={text}
         onChange={(event) => setText(event.target.value)}
-        placeholder={label}
-        className="w-full rounded-lg border border-ink/20 bg-transparent py-2 pl-9 pr-3 text-sm placeholder:text-ink/60 focus:border-accent focus:outline-none"
+        placeholder={placeholder ?? label}
+        className="input"
       />
     </label>
   );
