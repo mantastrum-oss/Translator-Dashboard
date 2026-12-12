@@ -42,7 +42,7 @@ export function RateLimitedTable({ rows, blockedIds, onToggleBlock }: Moderation
         {shown.map((row) => (
           <tr key={row.user_id}>
             <td>
-              <UserCell id={row.user_id} blocked={blockedIds.has(row.user_id)} extra={`${formatUtcShort(row.last_blocked_at)} UTC`} />
+              <UserCell id={row.user_id} blocked={blockedIds.has(row.user_id)} extra={formatUtcShort(row.last_blocked_at)} />
             </td>
             <td className="r">{formatNumber(row.blocked_attempts)}</td>
             <td className="r opt">{formatNumber(row.attempted_characters)}</td>

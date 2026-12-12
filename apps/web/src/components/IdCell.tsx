@@ -68,12 +68,12 @@ export function UserCell({ id, blocked = false, extra }: { id: string; blocked?:
       {user ? (
         <img src={user.avatar_url} alt="" width={28} height={28} loading="lazy" referrerPolicy="no-referrer" className="avatar" />
       ) : (
-        <span className="avatar" aria-hidden="true" />
+        <span className="avatar avatar-empty" aria-hidden="true" />
       )}
       <span className="flex min-w-0 flex-col">
         {user && (
-          <span className="flex min-w-0 items-center gap-2">
-            <span className="truncate font-medium text-fg" title={user.username === user.display_name ? user.username : `${user.display_name} (@${user.username})`}>
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+            <span className="max-w-full truncate font-medium text-fg" title={user.username === user.display_name ? user.username : `${user.display_name} (@${user.username})`}>
               {user.display_name}
             </span>
             {badge}
