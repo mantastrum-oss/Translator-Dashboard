@@ -10,13 +10,13 @@ import { SearchInput } from './SearchInput';
 
 /** A language code; clicking it filters the table to that language. */
 function LanguageBadge({ code, onFilter }: { code?: string | null; onFilter: () => void }) {
-  if (!code) return <span className="text-ink/40" title="No language picked">—</span>;
+  if (!code) return <span className="text-ink/40" title="Kalba nepasirinkta">—</span>;
   return (
     <button
       type="button"
       onClick={onFilter}
-      title={`Show only ${languageName(code)} users`}
-      aria-label={`Show only ${languageName(code)} users`}
+      title={`Rodyti tik naudotojus, kurių kalba – ${languageName(code)}`}
+      aria-label={`Rodyti tik naudotojus, kurių kalba – ${languageName(code)}`}
       className="rounded bg-ink/5 px-1.5 py-0.5 font-mono text-xs uppercase text-ink/80 transition hover:bg-accent/15 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
     >
       {code}
@@ -69,10 +69,10 @@ export function UsersTable({
   const setLangs = (langs: string[]) => onViewChange({ langs });
 
   return (
-    <Panel title="Users" count={totalRows} total={overallTotal} totalLabel="users ever">
+    <Panel title="Naudotojai" count={totalRows} total={overallTotal} totalLabel="naudotojų iš viso">
       <div className="mb-3 flex flex-wrap items-stretch gap-2">
         <SearchInput
-          label="Search by name, @username or ID"
+          label="Ieškoti pagal vardą, @naudotoją arba ID"
           value={view.query}
           onSearch={(query) => onViewChange({ query })}
           delay={150}
@@ -85,17 +85,17 @@ export function UsersTable({
         empty={
           rows.length === 0
             ? filtered
-              ? `No user matches these filters.${view.query ? ' Names are known for users who translated in the last 2 months.' : ''}`
-              : 'No users this month.'
+              ? `Pagal šiuos filtrus naudotojų nerasta.${view.query ? ' Vardai žinomi tik tų naudotojų, kurie vertė per pastaruosius 2 mėnesius.' : ''}`
+              : 'Šį mėnesį naudotojų nebuvo.'
             : undefined
         }
         head={
           <>
-            <SortHeader label="User" column="user" sort={view.sort} dir={view.dir} onSort={sortBy} />
-            <SortHeader label="Lang" column="lang" sort={view.sort} dir={view.dir} onSort={sortBy} className="py-2 pl-4 font-medium" />
-            <SortHeader label="Chars" column="chars" sort={view.sort} dir={view.dir} onSort={sortBy} className={thNum} />
-            <SortHeader label="Failed" column="failed" sort={view.sort} dir={view.dir} onSort={sortBy} className={thNum} />
-            <th className="w-10" aria-label="Actions" />
+            <SortHeader label="Naudotojas" column="user" sort={view.sort} dir={view.dir} onSort={sortBy} />
+            <SortHeader label="Kalba" column="lang" sort={view.sort} dir={view.dir} onSort={sortBy} className="py-2 pl-4 font-medium" />
+            <SortHeader label="Simb." column="chars" sort={view.sort} dir={view.dir} onSort={sortBy} className={thNum} />
+            <SortHeader label="Nepavykę" column="failed" sort={view.sort} dir={view.dir} onSort={sortBy} className={thNum} />
+            <th className="w-10" aria-label="Veiksmai" />
           </>
         }
       >
@@ -125,17 +125,17 @@ export function UsersTable({
 
 export function ServersTable({ rows, page, pageSize, totalRows, overallTotal, query, onPageChange, onSearch }: Paged<ServerRow>) {
   return (
-    <Panel title="Servers" count={totalRows} total={overallTotal} totalLabel="servers">
-      <SearchInput label="Search all server IDs" value={query} onSearch={onSearch} numeric />
+    <Panel title="Serveriai" count={totalRows} total={overallTotal} totalLabel="serverių iš viso">
+      <SearchInput label="Ieškoti tarp visų serverių ID" value={query} onSearch={onSearch} numeric />
       <Table
-        empty={rows.length === 0 ? (query ? `No server ID contains “${query}”.` : 'No servers this month.') : undefined}
+        empty={rows.length === 0 ? (query ? `Nė viename serverio ID nėra „${query}“.` : 'Šį mėnesį serverių nebuvo.') : undefined}
         head={
           <>
-            <th className={th}>Server ID</th>
+            <th className={th}>Serverio ID</th>
             <th className={thNum} aria-sort="descending">
-              Chars ↓
+              Simb. ↓
             </th>
-            <th className={thNum}>Failed</th>
+            <th className={thNum}>Nepavykę</th>
           </>
         }
       >

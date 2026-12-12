@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { formatNumber } from '../lib/format';
-import { languageCode, languageName } from '../lib/languages';
+import { capitalize, languageCode, languageName } from '../lib/languages';
 import { NO_LANGUAGE, type LanguageCount } from '../types/metrics';
 import { ChevronDownIcon, CloseIcon } from './icons';
 
@@ -82,9 +82,9 @@ export function LanguageFilter({
         aria-controls={open ? panelId : undefined}
         className="inline-flex h-full min-h-[38px] items-center gap-2 rounded-lg border border-ink/20 px-3 text-sm text-ink transition hover:border-ink/40 focus:outline-none focus-visible:border-accent"
       >
-        Language
+        Kalbos
         {selected.length > 0 && (
-          <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1 text-xs font-bold text-white" aria-label={`${selected.length} selected`}>
+          <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1 text-xs font-bold text-white" aria-label={`Pasirinkta: ${selected.length}`}>
             {selected.length}
           </span>
         )}
@@ -94,7 +94,7 @@ export function LanguageFilter({
         <div
           id={panelId}
           role="dialog"
-          aria-label="Filter by language"
+          aria-label="Filtruoti pagal kalbą"
           className="absolute right-0 top-full z-20 mt-2 w-72 rounded-xl border border-ink/10 bg-white p-2 shadow-panel"
         >
           <input
@@ -102,8 +102,8 @@ export function LanguageFilter({
             type="search"
             value={find}
             onChange={(event) => setFind(event.target.value)}
-            placeholder="Find a language"
-            aria-label="Find a language"
+            placeholder="Ieškoti kalbos"
+            aria-label="Ieškoti kalbos"
             className="w-full rounded-lg border border-ink/20 bg-transparent px-3 py-2 text-sm placeholder:text-ink/60 focus:border-accent focus:outline-none"
           />
           <ul className="mt-1 max-h-72 overflow-y-auto">
@@ -117,19 +117,19 @@ export function LanguageFilter({
                     className="h-4 w-4 accent-accent"
                   />
                   <span className="rounded bg-ink/5 px-1.5 py-0.5 font-mono text-xs text-ink/80">{languageCode(option.code)}</span>
-                  <span className="min-w-0 flex-1 truncate">{option.name}</span>
+                  <span className="min-w-0 flex-1 truncate">{capitalize(option.name)}</span>
                   <span className="tabular-nums text-ink/70">{formatNumber(option.count)}</span>
                 </label>
               </li>
             ))}
-            {shown.length === 0 && <li className="px-2 py-3 text-sm text-ink/70">No language matches “{find.trim()}”.</li>}
+            {shown.length === 0 && <li className="px-2 py-3 text-sm text-ink/70">Nė viena kalba neatitinka „{find.trim()}“.</li>}
           </ul>
           <div className="mt-1 flex items-center justify-between border-t border-ink/10 pt-2">
             <button type="button" onClick={() => onChange([])} disabled={selected.length === 0} className="rounded-md px-3 py-1.5 text-sm text-ink/70 transition hover:text-ink disabled:text-ink/40">
-              Clear
+              Išvalyti
             </button>
             <button type="button" onClick={() => setOpen(false)} className="rounded-md border border-ink/20 px-3 py-1.5 text-sm text-ink transition hover:border-ink/40">
-              Done
+              Baigti
             </button>
           </div>
         </div>
@@ -145,11 +145,11 @@ export function LanguageChips({ selected, onChange }: { selected: string[]; onCh
     <div className="mb-3 flex flex-wrap items-center gap-1.5">
       {selected.map((code) => (
         <span key={code} className="inline-flex items-center gap-1 rounded-full bg-accent py-1 pl-3 pr-1 text-xs font-semibold text-white">
-          {languageName(code)}
+          {capitalize(languageName(code))}
           <button
             type="button"
             onClick={() => onChange(selected.filter((item) => item !== code))}
-            aria-label={`Remove ${languageName(code)} filter`}
+            aria-label={`Pašalinti kalbos filtrą: ${languageName(code)}`}
             className="inline-flex h-5 w-5 items-center justify-center rounded-full transition hover:bg-white/20"
           >
             <CloseIcon />
@@ -157,7 +157,7 @@ export function LanguageChips({ selected, onChange }: { selected: string[]; onCh
         </span>
       ))}
       <button type="button" onClick={() => onChange([])} className="px-2 py-1 text-xs font-medium text-ink/70 transition hover:text-ink">
-        Clear languages
+        Išvalyti kalbas
       </button>
     </div>
   );

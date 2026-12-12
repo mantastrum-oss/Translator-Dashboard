@@ -16,9 +16,11 @@ import { DiscordUsersContext, useDiscordUsers, type DiscordUser } from '../hooks
 import { DEFAULT_USERS_VIEW, usersTable, type UsersView } from '../lib/userTable';
 import { apiDelete, apiGet, apiPost, logout } from '../api/client';
 import type { BlockedUserRow, BlockedUsersResponse } from '../types/metrics';
-import { currentMonthUTC, formatMoney, formatNumber, formatPercent, formatUtcTime, shortId } from '../lib/format';
+import { countOf, currentMonthUTC, formatMoney, formatNumber, formatPercent, formatUtcTime, shortId } from '../lib/format';
 
 const USERS_PAGE_SIZE = 10;
+const SERVERS = { one: 'serveris', few: 'serveriai', other: 'serverių' };
+const PACKS = { one: 'paketas', few: 'paketai', other: 'paketų' };
 
 export function DashboardPage() {
   const [month, setMonth] = useState(currentMonthUTC());
@@ -103,13 +105,13 @@ export function DashboardPage() {
         if (block) await apiPost('/api/blocks/users', { user_id: userId });
         else await apiDelete(`/api/blocks/users/${userId}`);
         await loadBlocked();
-        const name = discordUsers.get(userId)?.display_name ?? `User ${shortId(userId)}`;
+        const name = discordUsers.get(userId)?.display_name ?? `Naudotojas ${shortId(userId)}`;
         showToast(
-          `${name} ${block ? 'blocked' : 'unblocked'}.`,
+          `${block ? 'Užblokuota' : 'Atblokuota'}: ${name}.`,
           withUndo ? () => void setBlock(userId, !block, false) : undefined
         );
       } catch (error) {
-        showToast(`Couldn't ${block ? 'block' : 'unblock'} ${shortId(userId)}: ${(error as Error).message}`);
+        showToast(`Nepavyko ${block ? 'užblokuoti' : 'atblokuoti'} ${shortId(userId)}: ${(error as Error).message}`);
         throw error;
       } finally {
         pending.current.delete(userId);
@@ -145,25 +147,25 @@ export function DashboardPage() {
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <header className="mb-6 flex flex-col gap-4 border-b border-ink/10 pb-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <h1 className="font-heading text-3xl sm:text-4xl">Translator Analytics</h1>
+            <h1 className="font-heading text-3xl sm:text-4xl">Vertėjo analitika</h1>
             <div className="flex items-center gap-3">
               <BotStatus />
               <ThemeToggle />
               <button type="button" onClick={logout} className="text-sm text-ink/70 transition hover:text-ink">
-                Log out
+                Atsijungti
               </button>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <MonthPicker month={month} onChange={changeMonth} />
-            <span className="text-sm text-ink/70">{data.month ? `Updated ${formatUtcTime(data.month.loadedAt)} UTC` : ''}</span>
+            <span className="text-sm text-ink/70">{data.month ? `Atnaujinta ${formatUtcTime(data.month.loadedAt)} UTC` : ''}</span>
             <button
               type="button"
               onClick={() => void Promise.all([data.refresh(), loadBlocked()])}
               disabled={refreshing}
               aria-busy={refreshing}
-              aria-label={refreshing ? 'Refreshing' : 'Refresh'}
-              title="Refresh"
+              aria-label={refreshing ? 'Atnaujinama' : 'Atnaujinti'}
+              title="Atnaujinti"
               className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-ink/20 text-ink/70 transition hover:border-ink/40 hover:text-ink disabled:cursor-wait"
             >
               <RefreshIcon spinning={refreshing} />
@@ -173,26 +175,26 @@ export function DashboardPage() {
 
         {data.error && (
           <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm">
-            <span>Couldn't load data. {data.error}</span>
+            <span>Nepavyko įkelti duomenų. {data.error}</span>
             <button type="button" onClick={() => void data.refresh()} className="font-semibold text-coral hover:underline">
-              Retry
+              Bandyti dar kartą
             </button>
           </div>
         )}
 
-        <section className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5" aria-label="Key numbers">
-          <KpiCard label="Characters" value={summary && formatNumber(summary.total_characters)} />
-          <KpiCard label="Translations" value={summary && formatNumber(summary.total_translations)} />
+        <section className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5" aria-label="Pagrindiniai rodikliai">
+          <KpiCard label="Simboliai" value={summary && formatNumber(summary.total_characters)} />
+          <KpiCard label="Vertimai" value={summary && formatNumber(summary.total_translations)} />
           <KpiCard
-            label="Success rate"
+            label="Sėkmingi"
             value={summary && (summary.total_translations ? formatPercent(summary.success_rate) : '—')}
-            detail={summary && `${formatNumber(summary.failed_translations)} failed`}
+            detail={summary && `${formatNumber(summary.failed_translations)} nepavyko`}
           />
-          <KpiCard label="Users" value={summary && formatNumber(summary.unique_users)} detail={summary && `${formatNumber(summary.unique_guilds)} servers`} />
+          <KpiCard label="Naudotojai" value={summary && formatNumber(summary.unique_users)} detail={summary && countOf(summary.unique_guilds, SERVERS)} />
           <KpiCard
-            label="Revenue"
+            label="Pajamos"
             value={billing?.available ? formatMoney(billing.revenue_cents, billing.currency) : data.month ? '—' : null}
-            detail={billing?.available ? `${formatNumber(billing.packs_sold)} ${billing.packs_sold === 1 ? 'pack' : 'packs'}` : null}
+            detail={billing?.available ? countOf(billing.packs_sold, PACKS) : null}
           />
         </section>
 

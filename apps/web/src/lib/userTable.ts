@@ -31,7 +31,7 @@ function matches(row: DashboardUserRow, needle: string, profile: DiscordUser | n
 }
 
 function byText(a: string, b: string): number {
-  return a.localeCompare(b, 'en', { sensitivity: 'base' });
+  return a.localeCompare(b, 'lt', { sensitivity: 'base' });
 }
 
 function sorted(rows: DashboardUserRow[], profiles: Profiles, sort: UserSort, dir: SortDir): DashboardUserRow[] {

@@ -10,16 +10,16 @@ describe('Login', () => {
 
   it('shows the login form when logged out', () => {
     render(<App />);
-    expect(screen.getByLabelText('Password')).toBeInTheDocument();
-    expect(screen.queryByText('Log out')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Slaptažodis')).toBeInTheDocument();
+    expect(screen.queryByText('Atsijungti')).not.toBeInTheDocument();
   });
 
   it('shows an error for a wrong password', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 401 }));
     render(<App />);
-    await userEvent.type(screen.getByLabelText('Password'), 'nope');
-    await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Wrong password.');
+    await userEvent.type(screen.getByLabelText('Slaptažodis'), 'nope');
+    await userEvent.click(screen.getByRole('button', { name: 'Prisijungti' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Neteisingas slaptažodis.');
     expect(getSessionToken()).toBeNull();
   });
 
@@ -28,9 +28,9 @@ describe('Login', () => {
       new Response(JSON.stringify({ token: 'abc', expires_at: Math.floor(Date.now() / 1000) + 3600 }), { status: 200 })
     );
     render(<App />);
-    await userEvent.type(screen.getByLabelText('Password'), 'right');
-    await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
-    await screen.findByText('Log out');
+    await userEvent.type(screen.getByLabelText('Slaptažodis'), 'right');
+    await userEvent.click(screen.getByRole('button', { name: 'Prisijungti' }));
+    await screen.findByText('Atsijungti');
     expect(getSessionToken()).toBe('abc');
   });
 });

@@ -4,7 +4,7 @@ export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0
 
 export class UnauthorizedError extends Error {
   constructor() {
-    super('Session expired. Log in again.');
+    super('Sesija baigėsi. Prisijunkite iš naujo.');
     this.name = 'UnauthorizedError';
   }
 }
@@ -37,17 +37,17 @@ async function apiRequest<T>(url: string, init: RequestInit): Promise<T> {
         setSession(null);
         throw new UnauthorizedError();
       }
-      if (!response.ok) throw new Error(`Request failed: ${response.status} (${url})`);
+      if (!response.ok) throw new Error(`Užklausa nepavyko: ${response.status} (${url})`);
       return (await response.json()) as T;
     } catch (error) {
       if (error instanceof UnauthorizedError) throw error;
       lastError = error instanceof TypeError
-        ? new Error(`Network/CORS error while requesting ${url}. Confirm the API is running at ${API_BASE_URL}.`)
+        ? new Error(`Tinklo / CORS klaida užklausiant ${url}. Patikrinkite, ar API veikia adresu ${API_BASE_URL}.`)
         : (error as Error);
       if (attempt < 2) await sleep((attempt + 1) * 300);
     }
   }
-  throw lastError ?? new Error('Unknown request error');
+  throw lastError ?? new Error('Nežinoma užklausos klaida');
 }
 
 export function apiPost<T>(path: string, body: unknown): Promise<T> {

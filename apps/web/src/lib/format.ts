@@ -1,25 +1,28 @@
-// en-US everywhere: "1,846", "97.9%", "Nov 14, 20:10" (UTC, like the month filter).
-const numberFormat = new Intl.NumberFormat('en-US');
+// lt-LT everywhere: "1 846", "97,9 %", "11-14 20:10" (UTC, like the month filter).
+const LOCALE = 'lt-LT';
+const numberFormat = new Intl.NumberFormat(LOCALE);
+const percentFormat = new Intl.NumberFormat(LOCALE, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const pluralRules = new Intl.PluralRules(LOCALE);
 
 export function formatNumber(value: number): string {
   return numberFormat.format(value);
 }
 
 export function formatPercent(value: number): string {
-  return `${(value * 100).toFixed(1)}%`;
+  return percentFormat.format(value);
 }
 
 export function formatMoney(cents: number, currency: string): string {
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat(LOCALE, {
     style: 'currency',
     currency: currency.toUpperCase(),
     minimumFractionDigits: cents % 100 === 0 ? 0 : 2
   }).format(cents / 100);
 }
 
-/** "Nov 14, 20:10" in UTC. */
+/** "11-14 20:10" in UTC. */
 export function formatUtcShort(iso: string): string {
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(LOCALE, {
     timeZone: 'UTC',
     month: 'short',
     day: 'numeric',
@@ -29,19 +32,32 @@ export function formatUtcShort(iso: string): string {
   }).format(new Date(iso));
 }
 
-/** "Dec 4" in UTC. */
+/** "12-04" in UTC. */
 export function formatUtcDay(iso: string): string {
-  return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(new Date(iso));
+  return new Intl.DateTimeFormat(LOCALE, { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(new Date(iso));
 }
 
 /** "14:32" in UTC. */
 export function formatUtcTime(iso: string): string {
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(LOCALE, {
     timeZone: 'UTC',
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23'
   }).format(new Date(iso));
+}
+
+/** Lithuanian noun forms: 1, 21 → one; 2–9, 22–29 → few; 0, 10–20, 30 → other. */
+export interface PluralForms {
+  one: string;
+  few: string;
+  other: string;
+}
+
+/** "1 paketas", "5 paketai", "10 paketų". */
+export function countOf(count: number, forms: PluralForms): string {
+  const rule = pluralRules.select(count);
+  return `${formatNumber(count)} ${rule === 'one' ? forms.one : rule === 'few' ? forms.few : forms.other}`;
 }
 
 /** "…3048": enough of a Discord ID to recognise it in a notice. */

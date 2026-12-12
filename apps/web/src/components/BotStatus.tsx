@@ -28,6 +28,6 @@ export function BotStatus() {
     };
   }, []);
 
-  const label = online === null ? 'Checking bot' : online ? 'Bot is running' : 'Bot unavailable';
+  const label = online === null ? 'Tikrinamas botas' : online ? 'Botas veikia' : 'Botas nepasiekiamas';
   return <span className="inline-flex items-center gap-2 text-sm text-ink/70"><span className={`h-2.5 w-2.5 rounded-full ${online ? 'bg-accent' : online === false ? 'bg-coral' : 'bg-amber'}`} />{label}</span>;
 }

@@ -11,7 +11,7 @@ interface ErrorChartProps {
 export function ErrorChart({ rows }: ErrorChartProps) {
   return (
     <section className="rounded-2xl bg-white p-4 shadow-panel animate-rise">
-      <h3 className="mb-3 font-heading text-lg text-ink">Error Distribution</h3>
+      <h3 className="mb-3 font-heading text-lg text-ink">Klaidų pasiskirstymas</h3>
       <div className="h-72">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
