@@ -78,7 +78,7 @@ export function RowMenu({
         ref={buttonRef}
         type="button"
         onClick={toggle}
-        aria-label={`Actions for ${userId}`}
+        aria-label={`Veiksmai: ${userId}`}
         aria-haspopup="menu"
         aria-expanded={open}
         className="inline-flex h-8 w-8 items-center justify-center rounded-md text-ink/70 transition hover:bg-ink/5 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
@@ -89,12 +89,12 @@ export function RowMenu({
         <div
           ref={menuRef}
           role="menu"
-          aria-label={`Actions for ${userId}`}
+          aria-label={`Veiksmai: ${userId}`}
           style={{ position: 'fixed', top: position.top, left: position.left, width: MENU_WIDTH }}
           className="z-50 overflow-hidden rounded-lg border border-ink/10 bg-white py-1 shadow-panel"
         >
           <button type="button" role="menuitem" onClick={() => void copy()} className={itemClass}>
-            Copy ID
+            Kopijuoti ID
           </button>
           <div className="my-1 border-t border-ink/10" role="separator" />
           <button
@@ -106,7 +106,7 @@ export function RowMenu({
             }}
             className={`${itemClass} ${blocked ? '' : 'text-coral'}`}
           >
-            {blocked ? 'Unblock user' : 'Block user'}
+            {blocked ? 'Atblokuoti naudotoją' : 'Blokuoti naudotoją'}
           </button>
         </div>
       )}

@@ -8,7 +8,7 @@ interface TimezonePickerProps {
 export function TimezonePicker({ timezone, onChange }: TimezonePickerProps) {
   return (
     <label className="flex flex-col gap-1 text-sm text-ink" htmlFor="timezone-picker">
-      Timezone
+      Laiko juosta
       <select
         id="timezone-picker"
         value={timezone}

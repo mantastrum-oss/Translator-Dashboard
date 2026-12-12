@@ -16,7 +16,7 @@ interface BlockedUsersPanelProps {
   onUnblock: (userId: string) => void;
 }
 
-/** Blocked users; blocking by ID hides behind "+ Block by ID" (rarely needed). */
+/** Blocked users; blocking by ID hides behind "+ Blokuoti pagal ID" (rarely needed). */
 export function BlockedUsersPanel({ rows, total, loading, error, onBlock, onUnblock }: BlockedUsersPanelProps) {
   const [formOpen, setFormOpen] = useState(false);
   const [userId, setUserId] = useState('');
@@ -33,7 +33,7 @@ export function BlockedUsersPanel({ rows, total, loading, error, onBlock, onUnbl
     event.preventDefault();
     const id = userId.trim();
     if (!userIdPattern.test(id)) {
-      setFormError('Enter a Discord user ID (17–20 digits).');
+      setFormError('Įveskite Discord naudotojo ID (17–20 skaitmenų).');
       return;
     }
     setSaving(true);
@@ -50,12 +50,12 @@ export function BlockedUsersPanel({ rows, total, loading, error, onBlock, onUnbl
 
   return (
     <Panel
-      title="Blocked users"
+      title="Užblokuoti naudotojai"
       count={total}
       aside={
         !formOpen && (
           <button type="button" onClick={() => setFormOpen(true)} className="text-sm font-medium text-ink/70 transition hover:text-ink">
-            + Block by ID
+            + Blokuoti pagal ID
           </button>
         )
       }
@@ -63,22 +63,22 @@ export function BlockedUsersPanel({ rows, total, loading, error, onBlock, onUnbl
       {formOpen && (
         <form onSubmit={submit} className="mb-3 flex flex-wrap items-center gap-2">
           <label className="sr-only" htmlFor="block-user-id">
-            Discord user ID
+            Discord naudotojo ID
           </label>
           <input
             id="block-user-id"
             autoFocus
             value={userId}
             onChange={(event) => setUserId(event.target.value)}
-            placeholder="Discord user ID"
+            placeholder="Discord naudotojo ID"
             inputMode="numeric"
             className="w-56 rounded-lg border border-ink/20 bg-transparent px-3 py-2 text-sm placeholder:text-ink/60 focus:border-accent focus:outline-none"
           />
           <button type="submit" disabled={saving} className="rounded-lg border border-coral/50 px-3 py-2 text-sm font-semibold text-coral transition hover:bg-coral/10 disabled:opacity-50">
-            {saving ? 'Blocking…' : 'Block'}
+            {saving ? 'Blokuojama…' : 'Blokuoti'}
           </button>
           <button type="button" onClick={closeForm} className="px-2 py-2 text-sm text-ink/70 transition hover:text-ink">
-            Cancel
+            Atšaukti
           </button>
           {formError && (
             <p role="alert" className="w-full text-sm text-coral">
@@ -89,16 +89,16 @@ export function BlockedUsersPanel({ rows, total, loading, error, onBlock, onUnbl
       )}
       {error && <p className="text-sm text-coral">{error}</p>}
       {loading && rows.length === 0 ? (
-        <p className="text-sm text-ink/70">Loading…</p>
+        <p className="text-sm text-ink/70">Įkeliama…</p>
       ) : rows.length === 0 ? (
-        <p className="text-sm text-ink/70">No blocked users.</p>
+        <p className="text-sm text-ink/70">Užblokuotų naudotojų nėra.</p>
       ) : (
         <Table
           head={
             <>
-              <th className={th}>User</th>
-              <th className={thNum}>Blocked (UTC)</th>
-              <th className="w-24" aria-label="Actions" />
+              <th className={th}>Naudotojas</th>
+              <th className={thNum}>Užblokuota (UTC)</th>
+              <th className="w-24" aria-label="Veiksmai" />
             </>
           }
         >
@@ -110,7 +110,7 @@ export function BlockedUsersPanel({ rows, total, loading, error, onBlock, onUnbl
               <td className="py-1.5 pl-4 text-right tabular-nums">{formatUtcShort(row.blocked_at)}</td>
               <td className="py-1.5 text-right">
                 <button type="button" onClick={() => onUnblock(row.user_id)} className="rounded-md px-2 py-1.5 text-sm text-ink/70 transition hover:bg-ink/5 hover:text-ink">
-                  Unblock
+                  Atblokuoti
                 </button>
               </td>
             </tr>

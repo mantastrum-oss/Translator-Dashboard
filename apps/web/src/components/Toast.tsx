@@ -28,7 +28,7 @@ export function Toast({ toast, onClose }: { toast: ToastMessage | null; onClose:
               }}
               className="font-semibold underline-offset-2 hover:underline"
             >
-              Undo
+              Atšaukti
             </button>
           )}
         </div>

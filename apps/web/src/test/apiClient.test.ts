@@ -31,7 +31,7 @@ describe('apiGet', () => {
     setSession({ token: 'expired', expiresAt: Math.floor(Date.now() / 1000) + 3600 });
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 401 }));
 
-    await expect(apiGet('/api/dashboard/summary', {})).rejects.toThrow('Session expired');
+    await expect(apiGet('/api/dashboard/summary', {})).rejects.toThrow('Sesija baigėsi');
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(getSessionToken()).toBeNull();
   });
@@ -40,13 +40,13 @@ describe('apiGet', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 500 }));
 
     await expect(apiGet('/api/dashboard/summary', { start: '2026-08-01', end: '2026-08-31' }))
-      .rejects.toThrow('Request failed: 500 (http://127.0.0.1:8000/api/dashboard/summary?start=2026-08-01&end=2026-08-31)');
+      .rejects.toThrow('Užklausa nepavyko: 500 (http://127.0.0.1:8000/api/dashboard/summary?start=2026-08-01&end=2026-08-31)');
   });
 
   it('reports a useful network error without exposing secrets', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
 
     await expect(apiGet('/api/dashboard/summary', { start: '2026-08-01', end: '2026-08-31' }))
-      .rejects.toThrow('Network/CORS error while requesting http://127.0.0.1:8000/api/dashboard/summary');
+      .rejects.toThrow('Tinklo / CORS klaida užklausiant http://127.0.0.1:8000/api/dashboard/summary');
   });
 });

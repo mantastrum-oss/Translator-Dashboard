@@ -6,7 +6,7 @@ interface MonthPickerProps {
 export function MonthPicker({ month, onChange }: MonthPickerProps) {
   return (
     <label className="flex items-center gap-2 text-sm text-ink/70" htmlFor="month-picker">
-      <span className="sr-only">Month</span>
+      <span className="sr-only">Mėnuo</span>
       <input
         id="month-picker"
         type="month"

@@ -15,16 +15,16 @@ function dayLabel(date: string) {
 export function TrendChart({ rows }: { rows: TimeseriesRow[] | null }) {
   return (
     <Panel
-      title="Daily translations"
+      title="Vertimai per dieną"
       aside={
         <span className="flex items-center gap-3 text-xs text-ink/70">
           <span className="flex items-center gap-1">
             <span className="h-2 w-3 rounded-sm bg-accent" aria-hidden="true" />
-            All
+            Visi
           </span>
           <span className="flex items-center gap-1">
             <span className="h-2 w-3 rounded-sm bg-coral" aria-hidden="true" />
-            Failed
+            Nepavykę
           </span>
         </span>
       }
@@ -32,16 +32,16 @@ export function TrendChart({ rows }: { rows: TimeseriesRow[] | null }) {
       {rows === null ? (
         <p className="py-16 text-center text-sm text-ink/70">—</p>
       ) : rows.length === 0 ? (
-        <p className="py-16 text-center text-sm text-ink/70">No translations this month.</p>
+        <p className="py-16 text-center text-sm text-ink/70">Šį mėnesį vertimų nebuvo.</p>
       ) : (
-        <div className="h-72" role="img" aria-label={`Daily translations, ${rows.length} days`}>
+        <div className="h-72" role="img" aria-label={`Vertimai per dieną, ${rows.length} d.`}>
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={rows} margin={{ top: 4, right: 8, bottom: 0, left: -12 }}>
               <CartesianGrid vertical={false} stroke={ink(0.1)} />
               <XAxis dataKey="date" tickFormatter={dayLabel} tick={{ fill: ink(0.7), fontSize: 12 }} axisLine={{ stroke: ink(0.2) }} tickLine={false} minTickGap={8} />
               <YAxis allowDecimals={false} tick={{ fill: ink(0.7), fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(value: number) => formatNumber(value)} />
               <Tooltip
-                formatter={(value: number, name: string) => [formatNumber(value), name === 'total' ? 'All' : 'Failed']}
+                formatter={(value: number, name: string) => [formatNumber(value), name === 'total' ? 'Visi' : 'Nepavykę']}
                 labelFormatter={(label: string) => label}
                 contentStyle={{ background: 'rgb(var(--color-surf))', border: `1px solid ${ink(0.15)}`, borderRadius: 8, fontSize: 12 }}
               />

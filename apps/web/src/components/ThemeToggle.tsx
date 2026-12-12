@@ -35,8 +35,8 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      title="Toggle theme"
-      aria-label="Toggle theme"
+      title="Perjungti temą"
+      aria-label="Perjungti temą"
       className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-ink/20 text-lg transition hover:border-accent hover:text-accent"
     >
       {theme === 'dark' ? '☾' : '☼'}

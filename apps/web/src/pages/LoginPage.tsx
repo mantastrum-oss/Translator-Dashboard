@@ -3,9 +3,9 @@ import { useState, type FormEvent } from 'react';
 import { login, type LoginResult } from '../api/client';
 
 const messages: Record<Exclude<LoginResult, 'ok'>, string> = {
-  wrong_password: 'Wrong password.',
-  too_many_attempts: 'Too many attempts. Try again in a minute.',
-  unavailable: "Can't reach the server. Try again."
+  wrong_password: 'Neteisingas slaptažodis.',
+  too_many_attempts: 'Per daug bandymų. Bandykite po minutės.',
+  unavailable: 'Nepavyksta pasiekti serverio. Bandykite dar kartą.'
 };
 
 export function LoginPage() {
@@ -26,8 +26,8 @@ export function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-surf px-4 font-body text-ink">
       <form onSubmit={submit} className="w-full max-w-sm rounded-2xl border border-ink/10 bg-white p-6 shadow-panel">
-        <h1 className="font-heading text-2xl">Translator Analytics</h1>
-        <label htmlFor="dashboard-password" className="mt-6 block text-sm text-ink/70">Password</label>
+        <h1 className="font-heading text-2xl">Vertėjo analitika</h1>
+        <label htmlFor="dashboard-password" className="mt-6 block text-sm text-ink/70">Slaptažodis</label>
         <input
           id="dashboard-password"
           type="password"
@@ -43,7 +43,7 @@ export function LoginPage() {
           disabled={pending || !password}
           className="mt-4 w-full rounded-lg bg-accent px-4 py-2 text-white transition hover:bg-accent/90 disabled:opacity-60"
         >
-          {pending ? 'Logging in…' : 'Log in'}
+          {pending ? 'Jungiamasi…' : 'Prisijungti'}
         </button>
       </form>
     </main>

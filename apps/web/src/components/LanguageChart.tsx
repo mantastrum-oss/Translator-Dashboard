@@ -9,7 +9,7 @@ interface LanguageChartProps {
 export function LanguageChart({ rows }: LanguageChartProps) {
   return (
     <section className="rounded-2xl bg-white p-4 shadow-panel animate-rise">
-      <h3 className="mb-3 font-heading text-lg text-ink">Language Distribution</h3>
+      <h3 className="mb-3 font-heading text-lg text-ink">Kalbų pasiskirstymas</h3>
       <div className="h-72">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={rows}>

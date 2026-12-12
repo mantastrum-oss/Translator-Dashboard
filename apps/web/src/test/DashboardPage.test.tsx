@@ -100,33 +100,33 @@ describe('DashboardPage', () => {
   it('shows the key numbers, formatted', async () => {
     mockApi();
     render(<App />);
-    const kpis = within(screen.getByRole('region', { name: 'Key numbers' }));
-    expect(await kpis.findByText('622,679')).toBeInTheDocument();
-    expect(kpis.getByText('97.9%')).toBeInTheDocument();
-    expect(kpis.getByText('122 failed')).toBeInTheDocument();
-    expect(kpis.getByText('132 servers')).toBeInTheDocument();
-    expect(kpis.getByText('€23')).toBeInTheDocument();
-    expect(kpis.getByText('5 packs')).toBeInTheDocument();
-    expect(await screen.findByText('37,256')).toBeInTheDocument();
+    const kpis = within(screen.getByRole('region', { name: 'Pagrindiniai rodikliai' }));
+    expect(await kpis.findByText('622 679')).toBeInTheDocument();
+    expect(kpis.getByText('97,9 %')).toBeInTheDocument();
+    expect(kpis.getByText('122 nepavyko')).toBeInTheDocument();
+    expect(kpis.getByText('132 serveriai')).toBeInTheDocument();
+    expect(kpis.getByText('23 €')).toBeInTheDocument();
+    expect(kpis.getByText('5 paketai')).toBeInTheDocument();
+    expect(await screen.findByText('37 256')).toBeInTheDocument();
   });
 
   it('lists who reached the free limit and who bought, and the tiles filter the list', async () => {
     mockApi();
     render(<App />);
-    const reachedTile = await screen.findByRole('button', { name: /Reached limit/ });
+    const reachedTile = await screen.findByRole('button', { name: /Pasiekė limitą/ });
     expect(reachedTile).toHaveTextContent('12');
-    expect(screen.getByRole('button', { name: /Bought a pack/ })).toHaveTextContent('5');
-    const thenBought = screen.getByRole('button', { name: /Then bought/ });
+    expect(screen.getByRole('button', { name: /Pirko paketą/ })).toHaveTextContent('5');
+    const thenBought = screen.getByRole('button', { name: /Tada pirko/ });
     expect(thenBought).toHaveTextContent('4 / 12');
 
-    const list = () => within(screen.getByRole('list', { name: /Reached the limit|Bought a pack/ }));
+    const list = () => within(screen.getByRole('list', { name: /Pasiekė limitą|Pirko paketą/ }));
     expect(list().getAllByRole('listitem')).toHaveLength(3);
-    expect(list().getByText('Pack Aug 4')).toBeInTheDocument();
-    expect(list().getAllByText('Limit')).toHaveLength(2);
+    expect(list().getByText('Paketas 08-04')).toBeInTheDocument();
+    expect(list().getAllByText('Limitas')).toHaveLength(2);
 
     fireEvent.click(thenBought);
     expect(thenBought).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('list', { name: 'Reached the limit, then bought' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Pasiekė limitą, tada pirko' })).toBeInTheDocument();
     expect(list().getAllByRole('listitem')).toHaveLength(1);
     expect(list().getByText(USER)).toBeInTheDocument();
 
@@ -137,8 +137,8 @@ describe('DashboardPage', () => {
   it('shows dashes and Retry instead of zeros when loading fails', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 500 }));
     render(<App />);
-    expect(await screen.findByRole('button', { name: 'Retry' }, { timeout: 4000 })).toBeInTheDocument();
-    const kpis = within(screen.getByRole('region', { name: 'Key numbers' }));
+    expect(await screen.findByRole('button', { name: 'Bandyti dar kartą' }, { timeout: 4000 })).toBeInTheDocument();
+    const kpis = within(screen.getByRole('region', { name: 'Pagrindiniai rodikliai' }));
     expect(kpis.getAllByText('—').length).toBeGreaterThanOrEqual(4);
     expect(kpis.queryByText('0')).not.toBeInTheDocument();
   });
@@ -147,16 +147,16 @@ describe('DashboardPage', () => {
     const user = userEvent.setup();
     const fetchMock = mockApi();
     render(<App />);
-    await screen.findByText('37,256');
+    await screen.findByText('37 256');
 
-    await user.click(screen.getAllByRole('button', { name: `Actions for ${USER}` })[0]);
-    await user.click(screen.getByRole('menuitem', { name: 'Block user' }));
+    await user.click(screen.getAllByRole('button', { name: `Veiksmai: ${USER}` })[0]);
+    await user.click(screen.getByRole('menuitem', { name: 'Blokuoti naudotoją' }));
 
-    expect(await screen.findByText('User …5678 blocked.')).toBeInTheDocument();
+    expect(await screen.findByText('Užblokuota: Naudotojas …5678.')).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([url, init]) => String(url).endsWith('/api/blocks/users') && init?.method === 'POST')).toBe(true);
-    expect(await screen.findAllByText('Blocked')).not.toHaveLength(0);
+    expect(await screen.findAllByText('Užblokuotas')).not.toHaveLength(0);
 
-    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await user.click(screen.getByRole('button', { name: 'Atšaukti' }));
     await waitFor(() =>
       expect(fetchMock.mock.calls.some(([url, init]) => String(url).endsWith(`/api/blocks/users/${USER}`) && init?.method === 'DELETE')).toBe(true)
     );
@@ -165,16 +165,16 @@ describe('DashboardPage', () => {
   it('searches users by name or ID in the browser, without asking the API again', async () => {
     const fetchMock = mockApi();
     render(<App />);
-    await screen.findByText('37,256');
+    await screen.findByText('37 256');
     const usersCalls = () => fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/dashboard/users')).length;
     const calls = usersCalls();
 
-    fireEvent.change(screen.getByPlaceholderText('Search by name, @username or ID'), { target: { value: '@BO' } });
-    await waitFor(() => expect(screen.queryByText('37,256')).not.toBeInTheDocument());
+    fireEvent.change(screen.getByPlaceholderText('Ieškoti pagal vardą, @naudotoją arba ID'), { target: { value: '@BO' } });
+    await waitFor(() => expect(screen.queryByText('37 256')).not.toBeInTheDocument());
     expect(screen.getByText('Bob')).toBeInTheDocument();
     expect(screen.queryByText('Ann')).not.toBeInTheDocument();
 
-    fireEvent.change(screen.getByPlaceholderText('Search by name, @username or ID'), { target: { value: '0003' } });
+    fireEvent.change(screen.getByPlaceholderText('Ieškoti pagal vardą, @naudotoją arba ID'), { target: { value: '0003' } });
     await waitFor(() => expect(screen.getByText(NOBODY)).toBeInTheDocument());
     expect(screen.queryByText('Bob')).not.toBeInTheDocument();
     expect(usersCalls()).toBe(calls);
@@ -184,19 +184,19 @@ describe('DashboardPage', () => {
     const user = userEvent.setup();
     mockApi();
     render(<App />);
-    await screen.findByText('37,256');
-    const usersCard = within(screen.getByRole('heading', { name: /^Users/ }).closest('section')!);
+    await screen.findByText('37 256');
+    const usersCard = within(screen.getByRole('heading', { name: /^Naudotojai/ }).closest('section')!);
     const order = () => usersCard.getAllByRole('row').slice(1).map((row) => row.querySelector('.font-mono')?.textContent);
 
     expect(order()).toEqual([USER, BOB, ANN, NOBODY]);
-    await user.click(usersCard.getByRole('button', { name: /^User/ }));
+    await user.click(usersCard.getByRole('button', { name: /^Naudotojas/ }));
     // Named users A→Z, then those without a known name.
     expect(order()).toEqual([ANN, BOB, USER, NOBODY]);
-    expect(usersCard.getByRole('columnheader', { name: /^User/ })).toHaveAttribute('aria-sort', 'ascending');
-    await user.click(usersCard.getByRole('button', { name: /^User/ }));
+    expect(usersCard.getByRole('columnheader', { name: /^Naudotojas/ })).toHaveAttribute('aria-sort', 'ascending');
+    await user.click(usersCard.getByRole('button', { name: /^Naudotojas/ }));
     expect(order()).toEqual([BOB, ANN, USER, NOBODY]);
 
-    await user.click(usersCard.getByRole('button', { name: /^Failed/ }));
+    await user.click(usersCard.getByRole('button', { name: /^Nepavykę/ }));
     expect(order()).toEqual([ANN, USER, BOB, NOBODY]);
   });
 
@@ -204,23 +204,23 @@ describe('DashboardPage', () => {
     const user = userEvent.setup();
     mockApi();
     render(<App />);
-    await screen.findByText('37,256');
-    const usersCard = within(screen.getByRole('heading', { name: /^Users/ }).closest('section')!);
+    await screen.findByText('37 256');
+    const usersCard = within(screen.getByRole('heading', { name: /^Naudotojai/ }).closest('section')!);
 
-    await user.click(usersCard.getByRole('button', { name: 'Language' }));
-    const dialog = within(screen.getByRole('dialog', { name: 'Filter by language' }));
-    expect(dialog.getByText('No language')).toBeInTheDocument();
-    await user.type(dialog.getByLabelText('Find a language'), 'eng');
-    expect(dialog.queryByText('Lithuanian')).not.toBeInTheDocument();
+    await user.click(usersCard.getByRole('button', { name: 'Kalbos' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Filtruoti pagal kalbą' }));
+    expect(dialog.getByText('Be kalbos')).toBeInTheDocument();
+    await user.type(dialog.getByLabelText('Ieškoti kalbos'), 'angl');
+    expect(dialog.queryByText('Lietuvių')).not.toBeInTheDocument();
     await user.click(dialog.getByRole('checkbox'));
-    await user.click(dialog.getByRole('button', { name: 'Done' }));
-    expect(usersCard.queryByText('37,256')).not.toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: 'Baigti' }));
+    expect(usersCard.queryByText('37 256')).not.toBeInTheDocument();
     expect(usersCard.getByText('Bob')).toBeInTheDocument();
     expect(usersCard.getByText('Ann')).toBeInTheDocument();
 
-    await user.click(usersCard.getByRole('button', { name: 'Remove English filter' }));
-    await user.click(usersCard.getByRole('button', { name: 'Show only Lithuanian users' }));
-    expect(usersCard.getByText('37,256')).toBeInTheDocument();
+    await user.click(usersCard.getByRole('button', { name: 'Pašalinti kalbos filtrą: anglų' }));
+    await user.click(usersCard.getByRole('button', { name: 'Rodyti tik naudotojus, kurių kalba – lietuvių' }));
+    expect(usersCard.getByText('37 256')).toBeInTheDocument();
     expect(usersCard.queryByText('Bob')).not.toBeInTheDocument();
   });
 
@@ -228,7 +228,7 @@ describe('DashboardPage', () => {
     const user = userEvent.setup();
     mockApi();
     render(<App />);
-    const show = await screen.findByRole('button', { name: 'Show all 20 ›' });
+    const show = await screen.findByRole('button', { name: 'Rodyti visus (20) ›' });
     expect(screen.queryByText('500000000000000015')).not.toBeInTheDocument();
     await user.click(show);
     expect(screen.getByText('500000000000000015')).toBeInTheDocument();
@@ -237,10 +237,10 @@ describe('DashboardPage', () => {
   it('keeps the month in the picker', async () => {
     mockApi();
     render(<App />);
-    const input = screen.getByLabelText('Month') as HTMLInputElement;
+    const input = screen.getByLabelText('Mėnuo') as HTMLInputElement;
     fireEvent.change(input, { target: { value: '2026-09' } });
     expect(input.value).toBe('2026-09');
-    await screen.findByText('37,256');
+    await screen.findByText('37 256');
   });
 
   it('shows usernames and avatars when the API has them', async () => {
@@ -255,18 +255,18 @@ describe('DashboardPage', () => {
     const lookups = fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.includes('/api/discord/users'));
     expect(lookups.some((url) => url.includes(USER))).toBe(true);
 
-    await user.click(screen.getAllByRole('button', { name: `Actions for ${USER}` })[0]);
-    await user.click(screen.getByRole('menuitem', { name: 'Block user' }));
-    expect(await screen.findByText('Alice blocked.')).toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: `Veiksmai: ${USER}` })[0]);
+    await user.click(screen.getByRole('menuitem', { name: 'Blokuoti naudotoją' }));
+    expect(await screen.findByText('Užblokuota: Alice.')).toBeInTheDocument();
   });
   it('finds a user by a name looked up for the screen, not only by names the list came with', async () => {
     discordAvailable = true;
     mockApi();
     render(<App />);
-    const usersCard = within(screen.getByRole('heading', { name: /^Users/ }).closest('section')!);
+    const usersCard = within(screen.getByRole('heading', { name: /^Naudotojai/ }).closest('section')!);
     expect(await usersCard.findByText('Alice')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByPlaceholderText('Search by name, @username or ID'), { target: { value: 'alic' } });
+    fireEvent.change(screen.getByPlaceholderText('Ieškoti pagal vardą, @naudotoją arba ID'), { target: { value: 'alic' } });
     await waitFor(() => expect(usersCard.queryByText('Bob')).not.toBeInTheDocument());
     expect(usersCard.getByText('Alice')).toBeInTheDocument();
   });

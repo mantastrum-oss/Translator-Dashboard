@@ -20,8 +20,8 @@ function CopyButton({ id }: { id: string }) {
     <button
       type="button"
       onClick={() => void copy()}
-      aria-label={copied ? `Copied ${id}` : `Copy ${id}`}
-      title={copied ? 'Copied' : 'Copy ID'}
+      aria-label={copied ? `Nukopijuota: ${id}` : `Kopijuoti ${id}`}
+      title={copied ? 'Nukopijuota' : 'Kopijuoti ID'}
       className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink/60 transition hover:bg-ink/5 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
     >
       {copied ? <CheckIcon /> : <CopyIcon />}
@@ -30,7 +30,7 @@ function CopyButton({ id }: { id: string }) {
 }
 
 function BlockedBadge() {
-  return <span className="rounded-full bg-coral/15 px-2 py-0.5 text-xs font-semibold text-coral">Blocked</span>;
+  return <span className="rounded-full bg-coral/15 px-2 py-0.5 text-xs font-semibold text-coral">Užblokuotas</span>;
 }
 
 /** A Discord ID with a copy button (servers, or users not looked up). */

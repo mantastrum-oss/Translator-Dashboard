@@ -19,18 +19,18 @@ export function RateLimitedTable({ rows, blockedIds, onToggleBlock }: Moderation
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? rows : rows.slice(0, TOP);
   return (
-    <Panel title="Rate-limited">
+    <Panel title="Pasiekę užklausų ribą">
       <Table
-        empty={rows.length === 0 ? 'No rate-limited requests this month.' : undefined}
+        empty={rows.length === 0 ? 'Šį mėnesį niekas nepasiekė užklausų ribos.' : undefined}
         head={
           <>
-            <th className={th}>User</th>
+            <th className={th}>Naudotojas</th>
             <th className={thNum} aria-sort="descending">
-              Hits ↓
+              Bandymai ↓
             </th>
-            <th className={thNum}>Chars</th>
-            <th className={thNum}>Last (UTC)</th>
-            <th className="w-10" aria-label="Actions" />
+            <th className={thNum}>Simb.</th>
+            <th className={thNum}>Paskutinis (UTC)</th>
+            <th className="w-10" aria-label="Veiksmai" />
           </>
         }
       >
@@ -57,17 +57,17 @@ export function TopRequestersTable({ rows, blockedIds, onToggleBlock }: Moderati
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? rows : rows.slice(0, TOP);
   return (
-    <Panel title="Top requesters">
+    <Panel title="Daugiausia užklausų">
       <Table
-        empty={rows.length === 0 ? 'No requests this month.' : undefined}
+        empty={rows.length === 0 ? 'Šį mėnesį užklausų nebuvo.' : undefined}
         head={
           <>
-            <th className={th}>User</th>
+            <th className={th}>Naudotojas</th>
             <th className={thNum} aria-sort="descending">
-              Requests ↓
+              Užklausos ↓
             </th>
-            <th className={thNum}>Success</th>
-            <th className="w-10" aria-label="Actions" />
+            <th className={thNum}>Sėkmingos</th>
+            <th className="w-10" aria-label="Veiksmai" />
           </>
         }
       >

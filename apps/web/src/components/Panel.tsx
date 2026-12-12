@@ -28,7 +28,7 @@ export function Panel({
           {count !== undefined && (
             <span
               className="rounded-full bg-ink/5 px-2 py-0.5 font-body text-sm font-semibold tabular-nums text-ink/70"
-              title={hasTotal ? `${count} of ${total} ${totalLabel ?? 'in total'}` : undefined}
+              title={hasTotal ? `${count} iš ${total} ${totalLabel ?? 'iš viso'}` : undefined}
             >
               {count}
               {hasTotal && <span className="font-normal text-ink/50">/{total}</span>}
@@ -67,14 +67,14 @@ export function Pager({ page, pageSize, totalRows, onPageChange }: { page: numbe
   return (
     <div className="mt-3 flex items-center justify-between text-sm text-ink/70">
       <span>
-        Page {page} of {pages}
+        Puslapis {page} iš {pages}
       </span>
       <div className="flex gap-2">
         <button type="button" onClick={() => onPageChange(page - 1)} disabled={page <= 1} className={button}>
-          ‹ Prev
+          ‹ Ankstesnis
         </button>
         <button type="button" onClick={() => onPageChange(page + 1)} disabled={page >= pages} className={button}>
-          Next ›
+          Kitas ›
         </button>
       </div>
     </div>
@@ -85,7 +85,7 @@ export function ShowAllButton({ expanded, total, onToggle }: { expanded: boolean
   return (
     <div className="mt-3 text-right">
       <button type="button" onClick={onToggle} className="text-sm font-medium text-ink/70 transition hover:text-ink">
-        {expanded ? 'Show top 10' : `Show all ${total} ›`}
+        {expanded ? 'Rodyti pirmus 10' : `Rodyti visus (${total}) ›`}
       </button>
     </div>
   );
