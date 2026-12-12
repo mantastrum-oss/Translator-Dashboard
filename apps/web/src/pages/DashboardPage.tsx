@@ -160,8 +160,8 @@ export function DashboardPage() {
           </div>
         </header>
 
-        <main className="wrap flex flex-col gap-4 pb-16 pt-8">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+        <main className="wrap flex flex-col gap-8 pb-16 pt-8">
+          <div className="mb-2 flex flex-wrap items-end justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-2">
               <h1 className="h1">Apžvalga</h1>
               <p className="m-0 text-base leading-6 text-lead">{lead}</p>
@@ -200,7 +200,7 @@ export function DashboardPage() {
               value={summary && (summary.total_translations ? formatPercent(summary.success_rate) : '—')}
               detail={summary && <span className={summary.failed_translations ? 'badge badge-danger' : ''}>{`${formatNumber(summary.failed_translations)} nepavyko`}</span>}
             />
-            <KpiCard label="Naudotojai" value={summary && formatNumber(summary.unique_users)} detail={summary && countOf(summary.unique_guilds, SERVERS)} />
+            <KpiCard label="Aktyvūs naudotojai" value={summary && formatNumber(summary.unique_users)} detail={summary && countOf(summary.unique_guilds, SERVERS)} />
             <KpiCard
               label="Pajamos"
               value={billing?.available ? formatMoney(billing.revenue_cents, billing.currency) : data.month ? '—' : null}

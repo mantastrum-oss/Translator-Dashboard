@@ -49,7 +49,7 @@ export function TrendChart({ rows }: { rows: TimeseriesRow[] | null }) {
       ) : rows.length === 0 ? (
         <p className="m-0 py-16 text-center text-sm text-muted">Šį mėnesį vertimų nebuvo.</p>
       ) : (
-        <div className="h-60" role="img" aria-label={`Vertimai per dieną, ${rows.length} d.`}>
+        <div className="h-[272px]" role="img" aria-label={`Vertimai per dieną, ${rows.length} d.`}>
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={rows} margin={{ top: 8, right: 0, bottom: 0, left: 0 }}>
               <defs>
