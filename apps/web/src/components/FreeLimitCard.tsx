@@ -46,7 +46,7 @@ function Tile({
 function Row({ user }: { user: FreeLimitUser }) {
   const profile = useDiscordUser(user.user_id);
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 py-2 shadow-[inset_0_1px_0_rgb(238_235_255/10%)]">
+    <li className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 py-3 shadow-[inset_0_1px_0_rgb(238_235_255/10%)]">
       <span className="flex min-w-0 items-center gap-2" title={`Šį mėnesį ${formatNumber(user.used_chars)} simb. · ${user.user_id}`}>
         {profile ? (
           <>
@@ -99,7 +99,7 @@ export function FreeLimitCard({ billing }: { billing: BillingResponse | null }) 
         <p className="m-0 py-8 text-center text-sm text-muted">Reikia Supabase ryšio.</p>
       ) : (
         <>
-          <div className="grid shrink-0 grid-cols-3 gap-2">
+          <div className="grid shrink-0 grid-cols-3 gap-0 overflow-hidden rounded-xl bg-[rgb(5_6_26/45%)] shadow-[inset_0_0_0_1px_rgb(238_235_255/8%)]">
             <Tile label="Pasiekė limitą" value={reached} active={filter === 'reached'} onClick={() => pick('reached')} />
             <Tile
               label="Tada pirko"
@@ -114,7 +114,7 @@ export function FreeLimitCard({ billing }: { billing: BillingResponse | null }) 
           {shown.length === 0 ? (
             <p className="m-0 py-6 text-center text-sm text-muted">Šį mėnesį dar nė vieno.</p>
           ) : (
-            <ul className="m-0 min-h-0 flex-1 list-none overflow-y-auto p-0" aria-label={FILTERS[filter].title}>
+            <ul className="free-list m-0 mt-1 min-h-0 flex-1 list-none overflow-y-auto p-0 pr-1" aria-label={FILTERS[filter].title}>
               {shown.map((user) => (
                 <Row key={user.user_id} user={user} />
               ))}
