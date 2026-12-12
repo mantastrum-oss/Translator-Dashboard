@@ -491,8 +491,10 @@ button {
     display: inline-block;
   }
   .t .opt,
-  .t .avatar {
-    display: none; /* the full Discord ID matters more than the avatar here */
+  /* Phones keep real avatars; a user without a name loses the empty circle
+     instead, so the ID (their only name here) has room to show in full. */
+  .t .avatar-empty {
+    display: none;
   }
   .t th {
     height: 44px;
