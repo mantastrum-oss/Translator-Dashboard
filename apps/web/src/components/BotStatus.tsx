@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { apiGet } from '../api/client';
 import mascot from '../assets/mascot.png';
-import { formatUtcTime } from '../lib/format';
+import { formatLocalDateTime, formatLocalTime, timeAgo } from '../lib/format';
 
 interface BotStatusResponse {
   status: string;
@@ -12,14 +12,6 @@ interface BotStatusResponse {
 }
 
 type State = { online: boolean | null; heartbeat: string | null };
-
-/** "prieš 42 s", "prieš 5 min.", "prieš 2 val." */
-function ago(iso: string, now: number): string {
-  const seconds = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
-  if (seconds < 60) return `prieš ${seconds} s`;
-  if (seconds < 3600) return `prieš ${Math.floor(seconds / 60)} min.`;
-  return `prieš ${Math.floor(seconds / 3600)} val.`;
-}
 
 const RING = {
   online: { ring: '#4ADE80', glow: '0 0 18px rgb(74 222 128 / 45%)', bg: 'rgb(74 222 128 / 8%)', text: '#86EFAC' },
@@ -63,8 +55,8 @@ export function BotStatus() {
   const detail = !state.heartbeat
     ? null
     : kind === 'offline'
-      ? `paskutinis signalas ${formatUtcTime(state.heartbeat)} UTC`
-      : `signalas ${ago(state.heartbeat, now)}`;
+      ? `paskutinis signalas ${formatLocalTime(state.heartbeat)}`
+      : `signalas ${timeAgo(state.heartbeat, now)}`;
 
   return (
     <div className="flex min-w-0 items-center gap-3">
@@ -88,7 +80,7 @@ export function BotStatus() {
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="font-heading text-xl font-semibold leading-7 text-fg">Vertėjo analitika</span>
-        <span className="truncate text-xs leading-4 text-muted" role="status">
+        <span className="truncate text-xs leading-4 text-muted" role="status" title={state.heartbeat ? `Paskutinis signalas ${formatLocalDateTime(state.heartbeat)}` : undefined}>
           <span style={{ color: look.text }} className="font-medium">
             {label}
           </span>

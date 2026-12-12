@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 
+import { formatNumber } from '../lib/format';
 import { ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, SortIcon } from './icons';
 
 /**
  * A card with a title row; `aside` sits on the title row's right.
- * With `total`, the badge reads "count / total" (e.g. 37 / 100).
+ * With `total`, the badge reads "count iš total" (e.g. 37 iš 100).
  */
 export function Panel({
   title,
@@ -17,7 +18,8 @@ export function Panel({
   title: string;
   count?: number;
   total?: number | null;
-  totalLabel?: string;
+  /** The badge's tooltip when it shows a total: what the two numbers are. */
+  totalLabel?: (count: number, total: number) => string;
   aside?: ReactNode;
   children: ReactNode;
 }) {
@@ -28,9 +30,9 @@ export function Panel({
         <h2 className="h2 flex items-center gap-2">
           {title}
           {count !== undefined && (
-            <span className="badge font-body tabular-nums" title={hasTotal ? `${count} iš ${total} ${totalLabel ?? 'iš viso'}` : undefined}>
-              {count}
-              {hasTotal && <span className="text-dim">/ {total}</span>}
+            <span className="badge font-body tabular-nums" title={hasTotal ? totalLabel?.(count, total) : undefined}>
+              {formatNumber(count)}
+              {hasTotal && <span className="text-muted">iš {formatNumber(total)}</span>}
             </span>
           )}
         </h2>
@@ -136,7 +138,7 @@ export function SortHeader<Key extends string>({
   minWidth?: number;
 }) {
   const active = sort === column;
-  const icon = active ? dir === 'asc' ? <ArrowUpIcon /> : <ArrowDownIcon /> : <SortIcon />;
+  const icon = active ? dir === 'asc' ? <ArrowUpIcon /> : <ArrowDownIcon /> : <SortIcon className="sort-idle" />;
   return (
     <th scope="col" className={className} aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
       <button type="button" onClick={() => onSort(column)} className="sort-btn" data-active={active}>

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BlockedUsersPanel } from '../components/BlockedUsersPanel';
 import { BotStatus } from '../components/BotStatus';
 import { FreeLimitCard } from '../components/FreeLimitCard';
-import { KpiCard } from '../components/KpiCard';
+import { KpiCard, type KpiChange } from '../components/KpiCard';
 import { RateLimitedTable, TopRequestersTable } from '../components/ModerationTables';
 import { MonthPicker } from '../components/MonthPicker';
 import { LogoutIcon, RefreshIcon } from '../components/icons';
@@ -16,7 +16,7 @@ import { capitalize } from '../lib/languages';
 import { DEFAULT_USERS_VIEW, usersTable, type UsersView } from '../lib/userTable';
 import { apiDelete, apiGet, apiPost, logout } from '../api/client';
 import type { BlockedUserRow, BlockedUsersResponse } from '../types/metrics';
-import { countOf, currentMonthUTC, formatMoney, formatNumber, formatPercent, formatUtcTime, monthGenitive, shortId } from '../lib/format';
+import { countOf, currentMonthUTC, formatLocalDateTime, formatMoney, formatNumber, formatPercent, monthGenitive, relativeChange, shortId, timeAgo } from '../lib/format';
 
 const USERS_PAGE_SIZE = 10;
 const SERVERS = { one: 'serveris', few: 'serveriai', other: 'serverių' };
@@ -141,9 +141,28 @@ export function DashboardPage() {
 
   const refreshing = data.loading;
 
-  const lead = [`${capitalize(monthGenitive(month))} mėnesio vertimai, naudotojai ir pajamos`, data.month && `atnaujinta ${formatUtcTime(data.month.loadedAt)} UTC`]
-    .filter(Boolean)
-    .join(' · ');
+  // "atnaujinta prieš 3 min.", kept current without reloading.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const loadedAt = data.month?.loadedAt;
+  useEffect(() => setNow(Date.now()), [loadedAt]);
+
+  // KPI changes against the same days of the month before (or the whole month before).
+  const previous = data.month?.previous ?? null;
+  const comparedWith = previous
+    ? `${monthGenitive(previous.start)} ${previous.partial ? `1–${Number(previous.end.slice(8, 10))} d.` : 'mėnesiu'}`
+    : null;
+  const comparedTitle = previous
+    ? capitalize(`${monthGenitive(previous.start)} ${previous.partial ? `1–${Number(previous.end.slice(8, 10))} d.` : 'mėn.'}`)
+    : '';
+  const change = (current: number, before: number, format: (value: number) => string): KpiChange | null => {
+    const value = relativeChange(current, before);
+    return value === null || !comparedWith ? null : { value, title: `${comparedTitle}: ${format(before)}` };
+  };
+  const prev = previous?.summary;
 
   return (
     <DiscordUsersContext.Provider value={discordUsers}>
@@ -164,7 +183,18 @@ export function DashboardPage() {
           <div className="mb-2 flex flex-wrap items-end justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-2">
               <h1 className="h1">Apžvalga</h1>
-              <p className="m-0 text-base leading-6 text-lead">{lead}</p>
+              <p className="m-0 text-base leading-6 text-lead">
+                {capitalize(monthGenitive(month))} mėnesio vertimai, naudotojai ir pajamos
+                {comparedWith && <> · lyginama su {comparedWith}</>}
+                {loadedAt && (
+                  <>
+                    {' · '}
+                    <time dateTime={loadedAt} title={formatLocalDateTime(loadedAt)}>
+                      atnaujinta {timeAgo(loadedAt, now, { seconds: false })}
+                    </time>
+                  </>
+                )}
+              </p>
             </div>
             <div className="controls flex gap-2">
               <MonthPicker month={month} onChange={changeMonth} />
@@ -193,18 +223,37 @@ export function DashboardPage() {
           )}
 
           <section className="kpis" aria-label="Pagrindiniai rodikliai">
-            <KpiCard label="Simboliai" value={summary && formatNumber(summary.total_characters)} />
-            <KpiCard label="Vertimai" value={summary && formatNumber(summary.total_translations)} />
+            <KpiCard
+              label="Simboliai"
+              value={summary && formatNumber(summary.total_characters)}
+              change={summary && prev && change(summary.total_characters, prev.total_characters, formatNumber)}
+            />
+            <KpiCard
+              label="Vertimai"
+              value={summary && formatNumber(summary.total_translations)}
+              change={summary && prev && change(summary.total_translations, prev.total_translations, formatNumber)}
+            />
             <KpiCard
               label="Sėkmingi"
               value={summary && (summary.total_translations ? formatPercent(summary.success_rate) : '—')}
+              change={
+                summary && prev && comparedWith && summary.total_translations && prev.total_translations
+                  ? { value: summary.success_rate - prev.success_rate, points: true, title: `${comparedTitle}: ${formatPercent(prev.success_rate)}` }
+                  : null
+              }
               detail={summary && <span className={summary.failed_translations ? 'badge badge-danger' : ''}>{`${formatNumber(summary.failed_translations)} nepavyko`}</span>}
             />
-            <KpiCard label="Aktyvūs naudotojai" value={summary && formatNumber(summary.unique_users)} detail={summary && countOf(summary.unique_guilds, SERVERS)} />
+            <KpiCard
+              label="Aktyvūs naudotojai"
+              value={summary && formatNumber(summary.unique_users)}
+              change={summary && prev && change(summary.unique_users, prev.unique_users, formatNumber)}
+              detail={summary && countOf(summary.unique_guilds, SERVERS)}
+            />
             <KpiCard
               label="Pajamos"
               value={billing?.available ? formatMoney(billing.revenue_cents, billing.currency) : data.month ? '—' : null}
-              detail={billing?.available ? countOf(billing.packs_sold, PACKS) : null}
+              quiet={billing?.available === true && billing.revenue_cents === 0}
+              detail={billing?.available ? (billing.packs_sold ? countOf(billing.packs_sold, PACKS) : 'Šį mėnesį paketų dar niekas nepirko') : null}
             />
           </section>
 

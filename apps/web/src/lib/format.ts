@@ -78,3 +78,43 @@ const MONTHS_GENITIVE = ['sausio', 'vasario', 'kovo', 'balandžio', 'gegužės',
 export function monthGenitive(date: string): string {
   return MONTHS_GENITIVE[Number(date.slice(5, 7)) - 1] ?? '';
 }
+
+/** "14:32" in the viewer's own time zone. */
+export function formatLocalTime(iso: string): string {
+  return new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
+}
+
+/** "2026-12-12 14:32" in the viewer's own time zone, for tooltips. */
+export function formatLocalDateTime(iso: string): string {
+  return new Intl.DateTimeFormat(LOCALE, { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' }).format(new Date(iso));
+}
+
+/** "ką tik", "prieš 42 s", "prieš 5 min.", "prieš 2 val.". */
+export function timeAgo(iso: string, now: number, { seconds = true } = {}): string {
+  const elapsed = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
+  if (elapsed < 60) return seconds ? `prieš ${elapsed} s` : 'ką tik';
+  if (elapsed < 3600) return `prieš ${Math.floor(elapsed / 60)} min.`;
+  return `prieš ${Math.floor(elapsed / 3600)} val.`;
+}
+
+/**
+ * The period to compare a month with: the same days of the month before while
+ * the month is still running (1–12 December against 1–12 November), else the
+ * whole month before. `today` is a UTC date, "2026-12-12".
+ */
+export function previousPeriod(month: string, today: string): { start: string; end: string; partial: boolean } {
+  const [year, number] = month.split('-').map(Number);
+  const prevYear = number === 1 ? year - 1 : year;
+  const prevNumber = number === 1 ? 12 : number - 1;
+  const prevMonth = `${prevYear}-${String(prevNumber).padStart(2, '0')}`;
+  const prevLastDay = new Date(Date.UTC(prevYear, prevNumber, 0)).getUTCDate();
+  const running = today.slice(0, 7) === month;
+  const lastDay = running ? Math.min(Number(today.slice(8, 10)), prevLastDay) : prevLastDay;
+  return { start: `${prevMonth}-01`, end: `${prevMonth}-${String(lastDay).padStart(2, '0')}`, partial: running };
+}
+
+/** Relative change, 0.12 for +12 %; null when there is nothing to compare with. */
+export function relativeChange(current: number, previous: number): number | null {
+  if (!previous) return null;
+  return (current - previous) / previous;
+}

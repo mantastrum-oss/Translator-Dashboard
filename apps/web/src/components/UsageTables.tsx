@@ -69,7 +69,10 @@ export function UsersTable({
   const setLangs = (langs: string[]) => onViewChange({ langs });
 
   return (
-    <Panel title="Naudotojai" count={totalRows} total={overallTotal} totalLabel="naudotojų iš viso">
+    <Panel title="Naudotojai" count={totalRows} total={overallTotal} totalLabel={(count, total) =>
+        `${formatNumber(count)} – šio mėnesio naudotojai${filtered ? ', atitinkantys paiešką ir filtrus' : ''}; ${formatNumber(total)} – visi, kada nors naudoję vertėją`
+      }
+    >
       <div className="flex flex-wrap items-stretch gap-2">
         <SearchInput
           label="Ieškoti pagal vardą, @naudotoją arba ID"
@@ -133,7 +136,10 @@ export function UsersTable({
 
 export function ServersTable({ rows, page, pageSize, totalRows, overallTotal, query, onPageChange, onSearch }: Paged<ServerRow>) {
   return (
-    <Panel title="Serveriai" count={totalRows} total={overallTotal} totalLabel="serverių iš viso">
+    <Panel title="Serveriai" count={totalRows} total={overallTotal} totalLabel={(count, total) =>
+        `${formatNumber(count)} – serveriai, kuriuose vertėju naudotasi šį mėnesį${query ? ' ir atitinkantys paiešką' : ''}; ${formatNumber(total)} – visi serveriai, kuriuose yra botas`
+      }
+    >
       <SearchInput label="Ieškoti tarp visų serverių ID" placeholder="Serverio ID" value={query} onSearch={onSearch} numeric />
       <Table
         className="t-52"
